@@ -632,19 +632,20 @@
                 </div>
             </section>
 
-            <!-- View: Mode Baca (5 Artikel Pilihan per PDF + Foto Wajib + Sinkron Berita) -->
+            <!-- View: Mode Baca (Bank Artikel + Rich Editor + Share Link + Paywall) -->
             <section id="view-reading-mode" class="hidden space-y-4">
                 <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm">
                     <div>
                         <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-600 flex items-center gap-1.5">
-                            <i class="fa-solid fa-book-open-reader"></i> Mode Baca E-Paper &amp; Sinkronisasi Berita
+                            <i class="fa-solid fa-book-open-reader"></i> Mode Baca &amp; Bank Berita (Kumpulkan Dulu, Tempel ke PDF 8 Halaman Nanti)
                         </span>
-                        <h3 class="font-black text-slate-900 text-base mt-0.5">Kelola 5 Judul Artikel Mode Baca per Edisi Koran</h3>
-                        <p class="text-xs text-slate-500">Setiap artikel Mode Baca wajib memiliki foto pendukung, dilengkapi Share Link unik, dan otomatis tampil di halaman Berita.</p>
+                        <h3 class="font-black text-slate-900 text-base mt-0.5">Kelola Artikel Mode Baca, Reporter/Editor &amp; Paywall Langganan</h3>
+                        <p class="text-xs text-slate-500">Kumpulkan berita Mode Baca terlebih dahulu. Deskripsi hanya muncul saat Share Link (WhatsApp). Default semua artikel <strong>Premium (Tertutup/Wajib Langganan)</strong>, sisakan 1 Free.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
                         <select id="rmEditionFilter" onchange="renderReadingMode()" class="flex-1 md:w-64 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-navy">
-                            <option value="">Semua Edisi E-Paper</option>
+                            <option value="">Semua Artikel Mode Baca</option>
+                            <option value="0">Bank Berita (Belum Ditempel ke PDF)</option>
                         </select>
                         <button onclick="openReadingModeModal()" class="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
                             <i class="fa-solid fa-plus"></i> Tambah Artikel Mode Baca
@@ -654,14 +655,18 @@
 
                 <div id="rmInlineStatus" class="hidden px-4 py-3 rounded-2xl text-xs font-bold"></div>
 
-                <!-- 5-Slot Status Indicator for Selected Edition -->
-                <div id="rmSlotsOverview" class="hidden bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h4 id="rmSlotsTitle" class="text-xs font-black text-slate-900 uppercase tracking-wider">Status 5 Slot Judul Artikel Pilihan</h4>
-                        <span id="rmSlotsBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800">0 / 5 Terisi</span>
+                <!-- Ringkasan Status Akses (Premium vs Free) -->
+                <div id="rmSlotsOverview" class="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-black border border-amber-200"><i class="fa-solid fa-crown"></i></span>
+                        <div>
+                            <h4 id="rmSlotsTitle" class="text-xs font-black text-slate-900 uppercase tracking-wider">Status Paywall Mode Baca</h4>
+                            <p class="text-[11px] text-slate-500">Pengunjung yang klik Share Link pada artikel Premium wajib berlangganan agar isi terbuka.</p>
+                        </div>
                     </div>
-                    <div id="rmSlotsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                        <!-- Populated via JS -->
+                    <div class="flex items-center gap-2">
+                        <span id="rmPremiumCountBadge" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">0 Premium</span>
+                        <span id="rmFreeCountBadge" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">0 Free</span>
                     </div>
                 </div>
 
@@ -670,11 +675,11 @@
                         <table class="w-full text-left text-xs">
                             <thead class="bg-brand-navy text-white font-bold uppercase tracking-wider">
                                 <tr>
-                                    <th class="p-3.5">Foto Wajib</th>
-                                    <th class="p-3.5">Slot &amp; Hal</th>
-                                    <th class="p-3.5">Judul Artikel &amp; Rubrik</th>
-                                    <th class="p-3.5">Edisi E-Paper</th>
-                                    <th class="p-3.5">Sinkron Berita</th>
+                                    <th class="p-3.5">Foto</th>
+                                    <th class="p-3.5">Judul &amp; Reporter / Editor</th>
+                                    <th class="p-3.5">Tgl Publish &amp; Status</th>
+                                    <th class="p-3.5">Akses (Paywall)</th>
+                                    <th class="p-3.5">Koran PDF (8 Hal)</th>
                                     <th class="p-3.5 text-right">Share Link &amp; Aksi</th>
                                 </tr>
                             </thead>
@@ -1542,98 +1547,298 @@
     <!-- ========================================== -->
     <!-- MODAL: TAMBAH / EDIT MODE BACA (5 ARTIKEL) -->
     <!-- ========================================== -->
-    <div id="readingModeModal" class="fixed inset-0 z-50 bg-slate-900/75 hidden flex items-center justify-center p-4" onclick="handleBackdropClick(event, 'readingModeModal')">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden relative">
+    <div id="readingModeModal" class="fixed inset-0 z-50 bg-slate-900/75 hidden flex items-center justify-center p-2 sm:p-4" onclick="handleBackdropClick(event, 'readingModeModal')">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[94vh] flex flex-col overflow-hidden relative">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
                 <button type="button" onclick="closeReadingModeModal()" class="btn-back-sticky flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
                     <i class="fa-solid fa-arrow-left"></i>
                     <span>Kembali</span>
                 </button>
-                <h3 id="rmModalTitle" class="font-bold text-slate-900 text-sm">Tambah Artikel Mode Baca</h3>
-                <button onclick="closeReadingModeModal()" class="text-slate-400 hover:text-slate-600">
+                <h3 id="rmModalTitle" class="font-bold text-slate-900 text-sm">Form Artikel Mode Baca</h3>
+                <button type="button" onclick="closeReadingModeModal()" class="text-slate-400 hover:text-slate-600">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <form id="readingModeForm" onsubmit="handleReadingModeSubmit(event)" class="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+            <form id="readingModeForm" onsubmit="handleReadingModeSubmit(event)" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 text-xs">
                 <input type="hidden" id="rmIdInput">
+                <input type="hidden" id="rmSubmitStatus" value="published">
                 <div id="rmFormError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold"></div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="sm:col-span-2">
-                        <label class="block font-semibold text-slate-700 mb-1">Pilih Edisi Koran / PDF *</label>
-                        <select id="rmPublicationId" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy font-bold"></select>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block font-semibold text-slate-700 mb-1">Slot (1–5) *</label>
-                            <select id="rmSlotOrder" required class="w-full px-2.5 py-2 bg-teal-50 border border-teal-200 rounded-xl font-extrabold text-teal-900">
-                                <option value="1">Slot #1</option>
-                                <option value="2">Slot #2</option>
-                                <option value="3">Slot #3</option>
-                                <option value="4">Slot #4</option>
-                                <option value="5">Slot #5</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block font-semibold text-slate-700 mb-1">Halaman</label>
-                            <input type="number" id="rmPageNumber" min="1" max="100" value="1" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold">
-                        </div>
-                    </div>
-                </div>
-
+                <!-- 1. JUDUL KATA KUNCI (Max 110 Karakter) -->
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Judul Artikel Mode Baca *</label>
-                    <input type="text" id="rmTitle" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy" placeholder="Ketik judul berita pilihan dari edisi koran...">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block font-bold text-slate-800">1. Judul (Kata Kunci, misal 4 kata) *</label>
+                        <span id="rmTitleCounter" class="text-[10px] font-bold text-rose-600">0 / 110 Karakter (Max 110 Karakter)</span>
+                    </div>
+                    <input type="text" id="rmTitle" maxlength="110" required oninput="updateRmCharCounters()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy font-semibold text-slate-900" placeholder="Contoh: Kebocoran Gas Pangkalan LPG Temanggung">
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-700 mb-1">Kategori / Rubrik *</label>
-                        <select id="rmCategoryId" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy"></select>
+                <!-- 2. DESKRIPSI (Penjelasan Judul — HANYA TAMPIL SAAT SHARE LINK) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block font-bold text-slate-800">2. Deskripsi (Penjelasan Judul — Khusus Pratinjau Share Link / WhatsApp)</label>
+                        <span id="rmDescCounter" class="text-[10px] font-bold text-rose-600">0 / 160 Karakter (Max 160 Karakter)</span>
                     </div>
-                    <div>
-                        <label class="block font-semibold text-slate-700 mb-1">Penulis / Wartawan</label>
-                        <input type="text" id="rmAuthorName" value="Redaksi Magelang Ekspres" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy">
+                    <input type="text" id="rmDescription" maxlength="160" oninput="updateRmCharCounters()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy text-slate-800" placeholder="Penjelasan singkat judul. Tidak tampil di halaman baca, hanya muncul saat link dibagikan (WhatsApp/Sosmed)...">
+                    <p class="text-[10px] text-slate-400 mt-1"><i class="fa-solid fa-eye-slash mr-1"></i>Deskripsi ini disembunyikan di halaman baca artikel dan hanya muncul sebagai ringkasan saat Share Link dikirim.</p>
+                </div>
+
+                <!-- 3. ISI BERITA (RICH TEXT EDITOR LENGKAP — TANPA SOURCE CODE <>) -->
+                <div>
+                    <label class="block font-bold text-slate-800 mb-1.5">3. Isi Berita Lengkap *</label>
+                    <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white shadow-2xs">
+                        <!-- Editor Toolbar (B, I, U, List, Undo/Redo, Font Size, Font Family, Link, Align L/C/R/Justify, Baca Juga, Gambar, Bersihkan, Header 2 — TANPA Source Code <>) -->
+                        <div class="flex flex-wrap items-center gap-1 p-2 bg-slate-50 border-b border-slate-200 text-slate-700 select-none">
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('bold')" class="w-7 h-7 rounded-lg hover:bg-slate-200 font-black text-xs flex items-center justify-center" title="Tebal (Bold)">B</button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('italic')" class="w-7 h-7 rounded-lg hover:bg-slate-200 italic font-serif font-bold text-xs flex items-center justify-center" title="Miring (Italic)">I</button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('underline')" class="w-7 h-7 rounded-lg hover:bg-slate-200 underline font-bold text-xs flex items-center justify-center" title="Garis Bawah (Underline)">U</button>
+                            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('insertOrderedList')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Daftar Bernomor"><i class="fa-solid fa-list-ol text-[11px]"></i></button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('insertUnorderedList')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Daftar Poin"><i class="fa-solid fa-list-ul text-[11px]"></i></button>
+                            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('undo')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Undo"><i class="fa-solid fa-rotate-left text-[11px]"></i></button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('redo')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Redo"><i class="fa-solid fa-rotate-right text-[11px]"></i></button>
+                            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+                            <select id="rmEditorFontSize" onchange="rmApplyFontSize(this.value)" class="h-7 px-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700" title="Ukuran Huruf">
+                                <option value="3">11pt</option>
+                                <option value="2">10pt</option>
+                                <option value="4">14pt</option>
+                                <option value="5">18pt</option>
+                                <option value="6">24pt</option>
+                            </select>
+                            <select id="rmEditorFontFamily" onchange="rmExecCmd('fontName', this.value)" class="h-7 px-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700" title="Jenis Huruf">
+                                <option value="Verdana">Verdana</option>
+                                <option value="Inter">Inter</option>
+                                <option value="Arial">Arial</option>
+                                <option value="Georgia">Georgia</option>
+                                <option value="Times New Roman">Times New Roman</option>
+                            </select>
+                            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="openRmInsertLinkModal()" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Sisipkan Tautan (Insert Link)"><i class="fa-solid fa-link text-[11px]"></i></button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('justifyLeft')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Rata Kiri"><i class="fa-solid fa-align-left text-[11px]"></i></button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('justifyCenter')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Rata Tengah"><i class="fa-solid fa-align-center text-[11px]"></i></button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('justifyRight')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Rata Kanan"><i class="fa-solid fa-align-right text-[11px]"></i></button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmExecCmd('justifyFull')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Rata Kanan-Kiri (Justify)"><i class="fa-solid fa-align-justify text-[11px]"></i></button>
+                            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="openRmBacaJugaModal()" class="px-2 h-7 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-[11px] flex items-center gap-1" title="Sisipkan Baca Juga"><i class="fa-solid fa-newspaper text-[10px]"></i> Baca Juga</button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="openRmUploadImageModal('inline')" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center" title="Sisipkan Gambar ke Isi Berita"><i class="fa-regular fa-image text-[12px]"></i></button>
+                            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmClearFormatting()" class="px-2 h-7 rounded-lg hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold text-[11px] flex items-center gap-1" title="Bersihkan Format"><i class="fa-solid fa-xmark text-[10px]"></i> Bersihkan</button>
+                            <button type="button" onmousedown="event.preventDefault()" onclick="rmToggleHeader2()" class="px-2.5 h-7 rounded-lg bg-slate-200/80 hover:bg-brand-navy hover:text-white font-extrabold text-[11px] flex items-center gap-1 transition" title="Format Subjudul Header 2 (H2)">Header 2</button>
+                        </div>
+
+                        <!-- ContentEditable Rich Area -->
+                        <div id="rmRichEditor" contenteditable="true" oninput="updateRmWordCount()" onmouseup="saveRmSelection()" onkeyup="saveRmSelection(); updateRmWordCount()" class="min-h-[240px] max-h-[380px] overflow-y-auto p-4 text-sm text-slate-900 leading-relaxed focus:outline-none [&_h2]:text-lg [&_h2]:font-black [&_h2]:text-slate-900 [&_h2]:my-2.5 [&_p]:mb-2.5 [&_a]:text-sky-700 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_figure]:my-3" style="font-family: Verdana, sans-serif; font-size: 14px;" data-placeholder="Tulis isi berita lengkap di sini..."></div>
+
+                        <!-- Bottom Word Count Bar -->
+                        <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase">
+                            <span id="rmEditorBlockTag">P</span>
+                            <span id="rmWordCountLabel">0 WORDS</span>
+                        </div>
                     </div>
                 </div>
 
-                <!-- FOTO WAJIB MODE BACA -->
-                <div class="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2">
-                    <label class="block font-extrabold text-amber-950">Foto Pendukung Artikel (Wajib Ada) *</label>
-                    <div class="flex items-center gap-2">
-                        <input type="text" id="rmCoverImage" required class="flex-1 px-3 py-2 bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="Upload foto atau tempel URL gambar..." oninput="previewRmCover(this.value)">
-                        <input type="file" id="rmCoverFileInput" accept="image/*" class="hidden" onchange="uploadFileDirectly(this, 'rmCoverImage', 'articles', 'rmCoverPreview')">
-                        <button type="button" onclick="document.getElementById('rmCoverFileInput').click()" class="px-3.5 py-2 bg-brand-navy hover:bg-slate-800 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-                            <i class="fa-solid fa-camera"></i> Upload Foto
+                <!-- 4. TANGGAL PUBLISH, REPORTER & EDITOR -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tanggal Publish *</label>
+                        <input type="text" id="rmPublishedAt" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy font-mono text-xs" placeholder="2026-11-28 20:00:00">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Reporter (Wartawan)</label>
+                        <select id="rmReporterName" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy font-semibold">
+                            <option value="">No Reporter</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Editor *</label>
+                        <select id="rmEditorName" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy font-semibold">
+                            <option value="Gatot Setia Budi">Gatot Setia Budi</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 5. FOTO UTAMA ARTIKEL + CAPTION / CREDIT / SOURCE -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block font-extrabold text-slate-800"><i class="fa-solid fa-image text-teal-600 mr-1"></i>Gambar Utama Artikel</label>
+                        <button type="button" onclick="openRmUploadImageModal('cover')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-[11px] flex items-center gap-1.5 shadow-2xs">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Add Photo (Upload + Caption)
                         </button>
                     </div>
-                    <img id="rmCoverPreview" src="" class="hidden mt-2 h-28 w-48 object-contain bg-white rounded-xl border border-amber-200">
-                    <div class="pt-1">
-                        <label class="block font-semibold text-amber-950 text-[11px] mb-1"><i class="fa-solid fa-camera mr-1"></i>Caption Foto / Keterangan Gambar Mode Baca</label>
-                        <input type="text" id="rmCoverCaption" class="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="Keterangan foto (contoh: Suasana liputan / Dok. ME)">
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="rmCoverImage" class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-navy" placeholder="URL gambar utama atau klik Add Photo..." oninput="previewRmCover(this.value)">
+                    </div>
+                    <img id="rmCoverPreview" src="" class="hidden mt-1 h-28 w-48 object-contain bg-white rounded-xl border border-slate-200">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" id="rmCoverCaption" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs" placeholder="Caption foto...">
+                        <input type="text" id="rmCoverCredit" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs" placeholder="Credit (cth: Dok. ME)...">
+                        <input type="text" id="rmCoverSource" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs" placeholder="Source / Sumber foto...">
                     </div>
                 </div>
 
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Ringkasan Singkat</label>
-                    <textarea id="rmExcerpt" rows="2" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy" placeholder="Ringkasan artikel untuk kartu berita..."></textarea>
+                <!-- 6. PAYWALL LANGGANAN & PENEMPELAN KORAN PDF (OPSIONAL — KUMPULKAN DULU) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+                        <label class="block font-extrabold text-amber-950"><i class="fa-solid fa-crown text-amber-600 mr-1"></i>Pengaturan Akses (Paywall)</label>
+                        <div class="flex items-center gap-4">
+                            <label class="flex items-center gap-1.5 font-bold text-amber-900 cursor-pointer">
+                                <input type="radio" name="rmAccessType" id="rmAccessPremium" value="premium" checked class="text-amber-600 focus:ring-amber-500">
+                                <span>Premium (Wajib Langganan / Tertutup)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 font-bold text-emerald-800 cursor-pointer">
+                                <input type="radio" name="rmAccessType" id="rmAccessFree" value="free" class="text-emerald-600 focus:ring-emerald-500">
+                                <span>Gratis (Free)</span>
+                            </label>
+                        </div>
+                        <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer pt-1">
+                            <input type="checkbox" id="rmIsHeadline" class="rounded text-brand-navy">
+                            <span>Tampilkan sebagai Headline</span>
+                        </label>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-2">
+                        <label class="block font-extrabold text-sky-950"><i class="fa-solid fa-file-pdf text-sky-600 mr-1"></i>Penempelan Koran PDF 8 Halaman (Opsional)</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <select id="rmPublicationId" class="col-span-2 px-2.5 py-1.5 bg-white border border-sky-200 rounded-xl font-bold text-slate-800 text-[11px]">
+                                <option value="0">Kumpulkan Dulu (Belum Ditempel ke PDF)</option>
+                            </select>
+                            <select id="rmPageNumber" class="px-2 py-1.5 bg-white border border-sky-200 rounded-xl font-bold text-slate-800 text-[11px]">
+                                <option value="1">Hal 1</option>
+                                <option value="2">Hal 2</option>
+                                <option value="3">Hal 3</option>
+                                <option value="4">Hal 4</option>
+                                <option value="5">Hal 5</option>
+                                <option value="6">Hal 6</option>
+                                <option value="7">Hal 7</option>
+                                <option value="8">Hal 8</option>
+                            </select>
+                        </div>
+                        <p class="text-[10px] text-sky-800">Berita dapat dikumpulkan terlebih dahulu sebelum ditempel ke koran PDF 8 halaman.</p>
+                    </div>
                 </div>
 
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Isi Lengkap Artikel Mode Baca *</label>
-                    <textarea id="rmContent" rows="6" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-navy" placeholder="Tulis naskah lengkap artikel untuk Mode Baca..."></textarea>
-                </div>
-
-                <div class="flex items-center gap-2 p-3 rounded-xl bg-teal-50 border border-teal-200">
-                    <input type="checkbox" id="rmSyncToArticles" checked class="rounded text-teal-600 focus:ring-teal-500">
-                    <label for="rmSyncToArticles" class="font-bold text-teal-900">Otomatis tampilkan &amp; sinkronkan ke Halaman Berita Website &amp; Aplikasi Mobile</label>
-                </div>
-
-                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeReadingModeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium">Batal</button>
-                    <button type="submit" id="saveRmBtn" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold shadow-sm">Simpan Artikel Mode Baca</button>
+                <!-- TOMBOL AKSI: SAVE (DRAFT) & SAVE & PUBLISH -->
+                <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="closeReadingModeModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold">Batal</button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="saveRmDraftBtn" onclick="submitReadingModeStatus('draft')" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-800 text-white rounded-xl font-bold shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-floppy-disk"></i> Save (Draft)
+                        </button>
+                        <button type="button" id="saveRmBtn" onclick="submitReadingModeStatus('published')" class="px-5 py-2.5 bg-brand-navy hover:bg-slate-900 text-white rounded-xl font-bold shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-paper-plane"></i> Save &amp; Publish
+                        </button>
+                    </div>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- SUB-MODAL: INSERT LINK (Seperti Gambar 8) -->
+    <div id="rmInsertLinkModal" class="fixed inset-0 z-[60] bg-slate-900/70 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h4 class="font-bold text-slate-900 text-sm">Insert Link</h4>
+                <button type="button" onclick="closeRmInsertLinkModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Url *</label>
+                    <input type="url" id="rmLinkUrl" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" placeholder="https://...">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Text to display</label>
+                    <input type="text" id="rmLinkText" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Teks tautan...">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Title</label>
+                    <input type="text" id="rmLinkTitle" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Judul tooltip (opsional)">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Rel</label>
+                        <select id="rmLinkRel" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                            <option value="follow">Follow</option>
+                            <option value="nofollow">NoFollow</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Target</label>
+                        <select id="rmLinkTarget" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                            <option value="">None</option>
+                            <option value="_blank">New Window (_blank)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeRmInsertLinkModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold">Cancel</button>
+                    <button type="button" onclick="confirmRmInsertLink()" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold">Ok</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUB-MODAL: BACA JUGA (Seperti Gambar 9) -->
+    <div id="rmBacaJugaModal" class="fixed inset-0 z-[60] bg-slate-900/70 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h4 class="font-bold text-slate-900 text-sm">Baca Juga — Pilih Artikel untuk Disisipkan</h4>
+                <button type="button" onclick="closeRmBacaJugaModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 border-b border-slate-100">
+                <input type="text" id="rmBacaJugaSearch" oninput="renderRmBacaJugaList()" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Cari judul berita untuk disisipkan sebagai Baca Juga...">
+            </div>
+            <div class="overflow-y-auto flex-1 p-4">
+                <table class="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
+                    <thead class="bg-slate-100 text-slate-700 font-bold">
+                        <tr>
+                            <th class="p-2.5 w-12">NO</th>
+                            <th class="p-2.5">Title</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rmBacaJugaTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUB-MODAL: UPLOAD IMAGE + CAPTION / CREDIT / SOURCE (Seperti Gambar 10) -->
+    <div id="rmUploadImageModal" class="fixed inset-0 z-[60] bg-slate-900/70 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h4 id="rmUploadImgTitle" class="font-bold text-slate-900 text-sm">Upload Image</h4>
+                <button type="button" onclick="closeRmUploadImageModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div class="space-y-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Image</label>
+                        <input type="file" id="rmModalImgFile" accept="image/*" onchange="previewRmModalImgFile(this)" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:font-bold">
+                    </div>
+                    <div class="h-44 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
+                        <img id="rmModalImgPreview" src="" class="hidden max-h-full max-w-full object-contain">
+                        <span id="rmModalImgPlaceholder" class="text-slate-400 text-[11px]">Pratinjau gambar</span>
+                    </div>
+                </div>
+                <div class="space-y-2.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Caption</label>
+                        <input type="text" id="rmModalImgCaption" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Keterangan gambar...">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Credit</label>
+                        <input type="text" id="rmModalImgCredit" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Nama fotografer / Dok. ME">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Source</label>
+                        <input type="text" id="rmModalImgSource" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Sumber gambar">
+                    </div>
+                    <div class="pt-3 flex items-center justify-end gap-2">
+                        <button type="button" onclick="closeRmUploadImageModal()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold">CANCEL</button>
+                        <button type="button" id="rmModalImgUploadBtn" onclick="confirmRmUploadImage()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold">UPLOAD &amp; GUNAKAN</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -3988,20 +4193,303 @@
             }
         }
 
-        // 4B. MODE BACA CRUD (5 JUDUL ARTIKEL/PDF + FOTO WAJIB + SHARE LINK + SINKRON BERITA)
+        // 4B. MODE BACA CRUD (BANK ARTIKEL + RICH EDITOR + REPORTER/EDITOR + SHARE LINK + PAYWALL)
         let currentReadingModeList = [];
+        let rmSavedRange = null;
+        let rmUploadImageTarget = 'inline'; // 'inline' | 'cover'
+
+        function formatDateTimeNowLocal() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        }
+
+        function populateReporterEditorDropdowns(selectedReporter = null, selectedEditor = null) {
+            const staffList = (currentStaffList && currentStaffList.length > 0) ? currentStaffList : DEFAULT_STAFF_14;
+            const repSel = document.getElementById('rmReporterName');
+            const edSel = document.getElementById('rmEditorName');
+
+            if (repSel) {
+                const prev = selectedReporter !== null ? selectedReporter : repSel.value;
+                repSel.innerHTML = '<option value="">No Reporter</option>';
+                staffList.forEach(s => {
+                    const name = s.full_name || s.name || '';
+                    if (!name) return;
+                    repSel.innerHTML += `<option value="${escapeHtml(name)}">${escapeHtml(name)}${s.position ? ' — ' + escapeHtml(s.position) : ''}</option>`;
+                });
+                if (prev) {
+                    if (!Array.from(repSel.options).some(o => o.value === prev)) {
+                        repSel.innerHTML += `<option value="${escapeHtml(prev)}">${escapeHtml(prev)}</option>`;
+                    }
+                    repSel.value = prev;
+                }
+            }
+
+            if (edSel) {
+                const prev = selectedEditor !== null ? selectedEditor : edSel.value;
+                edSel.innerHTML = '';
+                staffList.forEach(s => {
+                    const name = s.full_name || s.name || '';
+                    if (!name) return;
+                    edSel.innerHTML += `<option value="${escapeHtml(name)}">${escapeHtml(name)}${s.position ? ' — ' + escapeHtml(s.position) : ''}</option>`;
+                });
+                const defaultEd = prev || (currentUser && (currentUser.full_name || currentUser.name)) || (staffList[0]?.full_name || 'Gatot Setia Budi');
+                if (defaultEd) {
+                    if (!Array.from(edSel.options).some(o => o.value === defaultEd)) {
+                        edSel.innerHTML += `<option value="${escapeHtml(defaultEd)}">${escapeHtml(defaultEd)}</option>`;
+                    }
+                    edSel.value = defaultEd;
+                }
+            }
+        }
+
+        function updateRmCharCounters() {
+            const tEl = document.getElementById('rmTitle');
+            const dEl = document.getElementById('rmDescription');
+            const tCounter = document.getElementById('rmTitleCounter');
+            const dCounter = document.getElementById('rmDescCounter');
+            if (tEl && tCounter) {
+                tCounter.textContent = `${tEl.value.length} / 110 Karakter (Max 110 Karakter)`;
+            }
+            if (dEl && dCounter) {
+                dCounter.textContent = `${dEl.value.length} / 160 Karakter (Max 160 Karakter)`;
+            }
+        }
+
+        function updateRmWordCount() {
+            const ed = document.getElementById('rmRichEditor');
+            const lbl = document.getElementById('rmWordCountLabel');
+            if (!ed || !lbl) return;
+            const txt = (ed.innerText || '').trim();
+            const words = txt ? txt.split(/\s+/).filter(Boolean).length : 0;
+            lbl.textContent = `${words} WORDS`;
+        }
+
+        function saveRmSelection() {
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0) {
+                const ed = document.getElementById('rmRichEditor');
+                const range = sel.getRangeAt(0);
+                if (ed && ed.contains(range.commonAncestorContainer)) {
+                    rmSavedRange = range.cloneRange();
+                    let node = range.commonAncestorContainer;
+                    if (node.nodeType === 3) node = node.parentNode;
+                    const blockTag = document.getElementById('rmEditorBlockTag');
+                    if (blockTag && node && node.tagName) {
+                        blockTag.textContent = node.tagName.toUpperCase();
+                    }
+                }
+            }
+        }
+
+        function restoreRmSelection() {
+            const ed = document.getElementById('rmRichEditor');
+            if (ed) ed.focus();
+            if (rmSavedRange) {
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(rmSavedRange);
+            }
+        }
+
+        function rmExecCmd(cmd, value = null) {
+            restoreRmSelection();
+            document.execCommand(cmd, false, value);
+            saveRmSelection();
+            updateRmWordCount();
+        }
+
+        function rmApplyFontSize(sizeVal) {
+            restoreRmSelection();
+            document.execCommand('fontSize', false, sizeVal);
+            saveRmSelection();
+        }
+
+        function rmClearFormatting() {
+            restoreRmSelection();
+            document.execCommand('removeFormat', false, null);
+            document.execCommand('formatBlock', false, 'P');
+            saveRmSelection();
+        }
+
+        function rmToggleHeader2() {
+            restoreRmSelection();
+            const cur = (document.queryCommandValue('formatBlock') || '').toLowerCase();
+            if (cur === 'h2') {
+                document.execCommand('formatBlock', false, 'P');
+            } else {
+                document.execCommand('formatBlock', false, 'H2');
+            }
+            saveRmSelection();
+        }
+
+        // Sub-Modal: Insert Link
+        function openRmInsertLinkModal() {
+            saveRmSelection();
+            const selText = rmSavedRange ? rmSavedRange.toString() : '';
+            document.getElementById('rmLinkUrl').value = '';
+            document.getElementById('rmLinkText').value = selText || '';
+            document.getElementById('rmLinkTitle').value = '';
+            document.getElementById('rmLinkRel').value = 'follow';
+            document.getElementById('rmLinkTarget').value = '';
+            document.getElementById('rmInsertLinkModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('rmLinkUrl')?.focus(), 50);
+        }
+
+        function closeRmInsertLinkModal() {
+            document.getElementById('rmInsertLinkModal').classList.add('hidden');
+        }
+
+        function confirmRmInsertLink() {
+            const url = document.getElementById('rmLinkUrl').value.trim();
+            if (!url) { showToast('Masukkan URL tautan terlebih dahulu.', 'error'); return; }
+            const text = document.getElementById('rmLinkText').value.trim() || url;
+            const title = document.getElementById('rmLinkTitle').value.trim();
+            const rel = document.getElementById('rmLinkRel').value;
+            const target = document.getElementById('rmLinkTarget').value;
+            const attrs = [
+                `href="${escapeHtml(url)}"`,
+                title ? `title="${escapeHtml(title)}"` : '',
+                rel ? `rel="${escapeHtml(rel)}"` : '',
+                target ? `target="${escapeHtml(target)}"` : ''
+            ].filter(Boolean).join(' ');
+            closeRmInsertLinkModal();
+            restoreRmSelection();
+            document.execCommand('insertHTML', false, `<a ${attrs}>${escapeHtml(text)}</a>`);
+            updateRmWordCount();
+        }
+
+        // Sub-Modal: Baca Juga
+        function openRmBacaJugaModal() {
+            saveRmSelection();
+            const inp = document.getElementById('rmBacaJugaSearch');
+            if (inp) inp.value = '';
+            renderRmBacaJugaList();
+            document.getElementById('rmBacaJugaModal').classList.remove('hidden');
+        }
+
+        function closeRmBacaJugaModal() {
+            document.getElementById('rmBacaJugaModal').classList.add('hidden');
+        }
+
+        function renderRmBacaJugaList() {
+            const tbody = document.getElementById('rmBacaJugaTableBody');
+            if (!tbody) return;
+            const q = (document.getElementById('rmBacaJugaSearch')?.value || '').trim().toLowerCase();
+            const pool = currentReadingModeList.filter(a => !q || String(a.title || '').toLowerCase().includes(q));
+            if (!pool.length) {
+                tbody.innerHTML = '<tr><td colspan="2" class="p-4 text-center text-slate-400">Tidak ada artikel yang cocok.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = pool.slice(0, 30).map((art, i) => `
+                <tr onclick="insertRmBacaJuga(${art.id})" class="hover:bg-sky-50 cursor-pointer transition">
+                    <td class="p-2.5 font-bold text-slate-500">${i + 1}</td>
+                    <td class="p-2.5 font-bold text-slate-900 hover:text-[#135CA8]">${escapeHtml(art.title)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function insertRmBacaJuga(articleId) {
+            const art = currentReadingModeList.find(x => Number(x.id) === Number(articleId));
+            if (!art) return;
+            const shareUrl = `${window.location.origin}/portal-web/?read=${encodeURIComponent(art.share_slug || ('artikel-' + art.id))}`;
+            closeRmBacaJugaModal();
+            restoreRmSelection();
+            const html = `<p class="baca-juga-box" style="padding:10px 14px;background:#f0f7ff;border-left:4px solid #135CA8;border-radius:8px;margin:12px 0;"><strong>Baca Juga:</strong> <a href="${escapeHtml(shareUrl)}" target="_blank">${escapeHtml(art.title)}</a></p><p><br></p>`;
+            document.execCommand('insertHTML', false, html);
+            updateRmWordCount();
+        }
+
+        // Sub-Modal: Upload Image (+ Caption / Credit / Source)
+        function openRmUploadImageModal(target = 'inline') {
+            saveRmSelection();
+            rmUploadImageTarget = target;
+            document.getElementById('rmUploadImgTitle').textContent = target === 'cover' ? 'Upload Gambar Utama Artikel' : 'Sisipkan Gambar ke Isi Berita';
+            document.getElementById('rmModalImgFile').value = '';
+            document.getElementById('rmModalImgPreview').classList.add('hidden');
+            document.getElementById('rmModalImgPlaceholder').classList.remove('hidden');
+            document.getElementById('rmModalImgCaption').value = '';
+            document.getElementById('rmModalImgCredit').value = '';
+            document.getElementById('rmModalImgSource').value = '';
+            document.getElementById('rmUploadImageModal').classList.remove('hidden');
+        }
+
+        function closeRmUploadImageModal() {
+            document.getElementById('rmUploadImageModal').classList.add('hidden');
+        }
+
+        function previewRmModalImgFile(input) {
+            const file = input.files && input.files[0];
+            const img = document.getElementById('rmModalImgPreview');
+            const ph = document.getElementById('rmModalImgPlaceholder');
+            if (file && img) {
+                img.src = URL.createObjectURL(file);
+                img.classList.remove('hidden');
+                if (ph) ph.classList.add('hidden');
+            }
+        }
+
+        async function confirmRmUploadImage() {
+            const fileInput = document.getElementById('rmModalImgFile');
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) { showToast('Pilih file gambar terlebih dahulu.', 'error'); return; }
+            const caption = document.getElementById('rmModalImgCaption').value.trim();
+            const credit = document.getElementById('rmModalImgCredit').value.trim();
+            const source = document.getElementById('rmModalImgSource').value.trim();
+            const btn = document.getElementById('rmModalImgUploadBtn');
+            btn.disabled = true;
+            btn.textContent = 'MENGUNGGAH...';
+
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                fd.append('folder', 'articles');
+                const res = await fetch(API + '/api/admin/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    body: fd
+                });
+                const json = await res.json();
+                const uploadedUrl = json?.data?.url || json?.url || '';
+                if (!res.ok || !uploadedUrl) {
+                    showToast(json?.message || 'Gagal mengunggah gambar.', 'error');
+                    return;
+                }
+                if (rmUploadImageTarget === 'cover') {
+                    document.getElementById('rmCoverImage').value = uploadedUrl;
+                    document.getElementById('rmCoverCaption').value = caption;
+                    document.getElementById('rmCoverCredit').value = credit;
+                    document.getElementById('rmCoverSource').value = source;
+                    previewRmCover(uploadedUrl);
+                } else {
+                    const metaText = [caption, credit ? `(${credit})` : '', source ? `Sumber: ${source}` : ''].filter(Boolean).join(' ');
+                    const figHtml = `<figure style="margin:14px 0;text-align:center;"><img src="${escapeHtml(resolveAssetUrl(uploadedUrl))}" alt="${escapeHtml(caption || 'Foto Berita')}" style="max-width:100%;border-radius:12px;margin:0 auto;">${metaText ? `<figcaption style="font-size:12px;color:#64748b;font-style:italic;margin-top:6px;">${escapeHtml(metaText)}</figcaption>` : ''}</figure><p><br></p>`;
+                    restoreRmSelection();
+                    document.execCommand('insertHTML', false, figHtml);
+                    updateRmWordCount();
+                }
+                closeRmUploadImageModal();
+                showToast('Gambar berhasil diunggah dan dipasang.', 'success');
+            } catch (err) {
+                showToast('Gagal mengunggah gambar: koneksi terganggu.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'UPLOAD & GUNAKAN';
+            }
+        }
 
         async function loadReadingMode() {
             try {
                 const [pubRes, rmRes] = await Promise.all([
                     fetchWithTimeout(API + '/api/publications', {}, 2500),
-                    fetchWithTimeout(API + '/api/reading-mode', {}, 2500)
+                    fetchWithTimeout(API + '/api/admin/reading-mode', { headers: { 'Authorization': 'Bearer ' + token } }, 2500)
                 ]);
                 const pubJson = await pubRes.json();
                 if (pubRes.ok && Array.isArray(pubJson.data)) {
                     currentEpapers = pubJson.data;
                 }
                 populateReadingModeEditionSelects();
+                populateReporterEditorDropdowns();
 
                 const rmJson = await rmRes.json();
                 if (rmRes.ok && Array.isArray(rmJson.data)) {
@@ -4010,6 +4498,7 @@
                 renderReadingMode();
             } catch (e) {
                 populateReadingModeEditionSelects();
+                populateReporterEditorDropdowns();
                 renderReadingMode();
             }
         }
@@ -4021,16 +4510,15 @@
 
             if (filterSel) {
                 const prev = filterSel.value;
-                filterSel.innerHTML = '<option value="">Semua Edisi E-Paper</option>';
+                filterSel.innerHTML = '<option value="">Semua Artikel Mode Baca</option><option value="0">Bank Berita (Belum Ditempel ke PDF)</option>';
                 pubs.forEach(p => {
                     filterSel.innerHTML += `<option value="${p.id}">${escapeHtml(p.title)} (${p.publication_date || '-'})</option>`;
                 });
-                if (prev) filterSel.value = prev;
-                else if (pubs.length > 0 && !prev) filterSel.value = String(pubs[0].id);
+                if (prev !== '') filterSel.value = prev;
             }
             if (modalSel) {
                 const prevM = modalSel.value;
-                modalSel.innerHTML = '';
+                modalSel.innerHTML = '<option value="0">Kumpulkan Dulu (Belum Ditempel ke PDF)</option>';
                 pubs.forEach(p => {
                     modalSel.innerHTML += `<option value="${p.id}">${escapeHtml(p.title)} (${p.publication_date || '-'})</option>`;
                 });
@@ -4041,86 +4529,71 @@
         function renderReadingMode() {
             const filterId = document.getElementById('rmEditionFilter')?.value || '';
             const tbody = document.getElementById('readingModeTableBody');
-            const slotsBox = document.getElementById('rmSlotsOverview');
-            const slotsGrid = document.getElementById('rmSlotsGrid');
-            const slotsBadge = document.getElementById('rmSlotsBadge');
             if (!tbody) return;
 
             const pubs = currentEpapers.length ? currentEpapers : DEFAULT_ADMIN_EPAPERS;
-            const filtered = filterId
-                ? currentReadingModeList.filter(item => String(item.publication_id) === String(filterId))
+            const filtered = filterId !== ''
+                ? currentReadingModeList.filter(item => String(item.publication_id || 0) === String(filterId))
                 : currentReadingModeList;
 
-            // Render 5-Slot Status Overview when a specific edition is selected
-            if (filterId && slotsBox && slotsGrid) {
-                const pubObj = pubs.find(p => String(p.id) === String(filterId));
-                document.getElementById('rmSlotsTitle').textContent = `5 Slot Judul Artikel Pilihan — ${pubObj ? pubObj.title : 'Edisi #' + filterId}`;
-                let filledCount = 0;
-                slotsGrid.innerHTML = '';
-                for (let slot = 1; slot <= 5; slot++) {
-                    const item = filtered.find(x => Number(x.slot_order) === slot);
-                    if (item) filledCount++;
-                    slotsGrid.innerHTML += item ? `
-                        <button type="button" onclick="editReadingMode(${item.id})" class="text-left p-2.5 rounded-2xl bg-teal-50/70 hover:bg-teal-100 border border-teal-200 transition flex flex-col justify-between gap-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-black">Slot #${slot}</span>
-                                <span class="text-[10px] font-bold text-teal-700">Hal. ${item.page_number || slot}</span>
-                            </div>
-                            <p class="font-bold text-[11px] text-slate-900 line-clamp-2">${escapeHtml(item.title)}</p>
-                            <span class="text-[10px] text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Siap &amp; Foto Ada</span>
-                        </button>
-                    ` : `
-                        <button type="button" onclick="openReadingModeModal(null, ${filterId}, ${slot})" class="text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-amber-50 border-2 border-dashed border-slate-300 hover:border-amber-400 transition flex flex-col items-center justify-center text-center gap-1 min-h-[88px]">
-                            <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-black">Slot #${slot} Kosong</span>
-                            <span class="text-[11px] font-bold text-slate-500"><i class="fa-solid fa-plus mr-1"></i>Isi Artikel #${slot}</span>
-                        </button>
-                    `;
-                }
-                if (slotsBadge) slotsBadge.textContent = `${filledCount} / 5 Terisi`;
-                slotsBox.classList.remove('hidden');
-            } else if (slotsBox) {
-                slotsBox.classList.add('hidden');
-            }
+            const premCount = currentReadingModeList.filter(x => x.is_premium !== false).length;
+            const freeCount = currentReadingModeList.length - premCount;
+            const premBadge = document.getElementById('rmPremiumCountBadge');
+            const freeBadge = document.getElementById('rmFreeCountBadge');
+            if (premBadge) premBadge.textContent = `${premCount} Premium (Tertutup)`;
+            if (freeBadge) freeBadge.textContent = `${freeCount} Free (Terbuka)`;
 
             tbody.innerHTML = '';
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada artikel Mode Baca untuk edisi ini. Klik <strong>+ Tambah Artikel Mode Baca</strong> untuk mengisi hingga 5 judul artikel.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada artikel Mode Baca. Klik <strong>+ Tambah Artikel Mode Baca</strong> untuk mulai mengumpulkan berita.</td></tr>';
                 return;
             }
 
             filtered.forEach(item => {
-                const pubObj = pubs.find(p => Number(p.id) === Number(item.publication_id));
+                const pubId = Number(item.publication_id || 0);
+                const pubObj = pubId > 0 ? pubs.find(p => Number(p.id) === pubId) : null;
                 const photo = resolveAssetUrl(item.cover_image || 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=400');
-                const shareUrl = `${window.location.origin}/portal-web/?read=${encodeURIComponent(item.share_slug || '')}&edition=${encodeURIComponent(item.publication_id || '')}`;
+                const shareUrl = `${window.location.origin}/portal-web/?read=${encodeURIComponent(item.share_slug || ('artikel-' + item.id))}`;
+                const isPremium = item.is_premium !== false;
+                const isDraft = (item.status || 'published') === 'draft';
+                const reporter = item.reporter_name || 'No Reporter';
+                const editor = item.editor_name || 'Redaksi ME';
+
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-50 transition">
                         <td class="p-3">
                             <img src="${photo}" class="w-16 h-10 object-cover rounded-lg border border-slate-200 bg-slate-100" onerror="this.src='https://placehold.co/120x80/102A43/ffffff?text=Foto'">
                         </td>
-                        <td class="p-3 whitespace-nowrap">
-                            <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-black text-[10px]">Slot #${item.slot_order || 1}</span>
-                            <div class="text-[10px] text-slate-500 mt-0.5 font-semibold">Halaman ${item.page_number || 1}</div>
-                        </td>
-                        <td class="p-3 max-w-xs">
+                        <td class="p-3 max-w-sm">
                             <div class="font-bold text-slate-900 line-clamp-1">${escapeHtml(item.title)}</div>
                             <div class="text-[10px] text-slate-500 mt-0.5">
-                                <span class="font-semibold text-sky-700">${escapeHtml(item.category_name || 'Berita')}</span> • ${escapeHtml(item.author_name || 'Redaksi')}
+                                <span class="font-semibold text-slate-700">Reporter:</span> ${escapeHtml(reporter)} &bull; <span class="font-semibold text-slate-700">Editor:</span> ${escapeHtml(editor)}
                             </div>
                         </td>
-                        <td class="p-3 max-w-[180px]">
-                            <div class="text-[11px] font-semibold text-slate-700 truncate">${escapeHtml(pubObj ? pubObj.title : 'Edisi #' + item.publication_id)}</div>
+                        <td class="p-3 whitespace-nowrap">
+                            <div class="font-mono text-[10.5px] text-slate-700">${escapeHtml(item.published_at || '-')}</div>
+                            <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${isDraft ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'}">${isDraft ? 'Draft' : 'Published'}</span>
                         </td>
                         <td class="p-3 whitespace-nowrap">
-                            ${item.article_id ? `
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold"><i class="fa-solid fa-link mr-1"></i>Tampil di Berita</span>
+                            <button type="button" onclick="toggleReadingModePremium(${item.id}, ${isPremium ? 'false' : 'true'})" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold transition ${isPremium ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'}" title="Klik untuk ubah Premium / Free">
+                                ${isPremium ? '<i class="fa-solid fa-lock mr-1"></i>Premium' : '<i class="fa-solid fa-unlock mr-1"></i>Free (Gratis)'}
+                            </button>
+                        </td>
+                        <td class="p-3 max-w-[170px]">
+                            ${pubId > 0 ? `
+                                <div class="text-[11px] font-semibold text-slate-700 truncate">${escapeHtml(pubObj ? pubObj.title : 'Edisi #' + pubId)}</div>
+                                <div class="text-[10px] text-teal-700 font-bold">Hal ${item.page_number || 1} / 8</div>
                             ` : `
-                                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">Mode Baca Saja</span>
+                                <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-bold border border-sky-200">Bank Berita (Siap Tempel)</span>
                             `}
                         </td>
                         <td class="p-3 text-right space-x-1 whitespace-nowrap">
-                            <button type="button" onclick="copyReadingModeShareLink('${escapeHtml(shareUrl)}', this)" class="px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-[11px]" title="Salin Share Link Unik Mode Baca">
+                            <button type="button" onclick="copyReadingModeShareLink('${escapeHtml(shareUrl)}', this)" class="px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-[11px]" title="Salin Share Link Aktif Mode Baca">
                                 <i class="fa-solid fa-share-nodes mr-1"></i>Share Link
                             </button>
+                            <a href="${escapeHtml(shareUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 font-bold text-[11px]" title="Buka Link Mode Baca">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
                             <button type="button" onclick="editReadingMode(${item.id})" class="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px]">
                                 <i class="fa-solid fa-pen-to-square"></i> Edit
                             </button>
@@ -4133,9 +4606,31 @@
             });
         }
 
+        async function toggleReadingModePremium(id, makePremium) {
+            try {
+                const res = await fetch(API + '/api/admin/reading-mode/' + id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ is_premium: makePremium })
+                });
+                const json = await res.json();
+                if (res.ok && json.success) {
+                    loadReadingMode();
+                    showInlineBanner('rmInlineStatus', makePremium ? 'Artikel dikunci sebagai Premium (Wajib Langganan).' : 'Artikel dibuka sebagai Gratis (Free).', 'success');
+                }
+            } catch (e) {}
+        }
+
         function copyReadingModeShareLink(url, btnEl) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(url).catch(() => {});
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
             }
             if (btnEl) {
                 const orig = btnEl.innerHTML;
@@ -4156,39 +4651,48 @@
             }
         }
 
-        function openReadingModeModal(item = null, presetPubId = null, presetSlot = null) {
+        function openReadingModeModal(item = null, presetPubId = null, presetPage = null) {
             const form = document.getElementById('readingModeForm');
             if (form) form.reset();
             const errBox = document.getElementById('rmFormError');
             if (errBox) errBox.classList.add('hidden');
             populateReadingModeEditionSelects();
-            populateCategorySelects(currentCategories.length ? currentCategories : DEFAULT_ADMIN_CATEGORIES);
 
             document.getElementById('rmIdInput').value = item ? item.id : '';
-            document.getElementById('rmModalTitle').textContent = item ? 'Edit Artikel Mode Baca' : 'Tambah Artikel Mode Baca Baru';
+            document.getElementById('rmModalTitle').textContent = item ? 'Edit Artikel Mode Baca' : 'Form Tambah Artikel Mode Baca';
             document.getElementById('rmCoverPreview').classList.add('hidden');
+            const richEl = document.getElementById('rmRichEditor');
 
             if (item) {
-                document.getElementById('rmPublicationId').value = item.publication_id;
-                document.getElementById('rmSlotOrder').value = item.slot_order || 1;
-                document.getElementById('rmPageNumber').value = item.page_number || 1;
                 document.getElementById('rmTitle').value = item.title || '';
-                document.getElementById('rmCategoryId').value = item.category_id || 1;
-                document.getElementById('rmAuthorName').value = item.author_name || 'Redaksi Magelang Ekspres';
+                document.getElementById('rmDescription').value = item.description || item.excerpt || '';
+                if (richEl) richEl.innerHTML = item.content || '';
+                document.getElementById('rmPublishedAt').value = item.published_at || formatDateTimeNowLocal();
+                populateReporterEditorDropdowns(item.reporter_name || '', item.editor_name || 'Gatot Setia Budi');
                 document.getElementById('rmCoverImage').value = item.cover_image || '';
-                document.getElementById('rmExcerpt').value = item.excerpt || '';
-                document.getElementById('rmContent').value = item.content || '';
-                document.getElementById('rmSyncToArticles').checked = item.sync_to_articles !== false;
+                document.getElementById('rmCoverCaption').value = item.cover_caption || '';
+                document.getElementById('rmCoverCredit').value = item.cover_credit || '';
+                document.getElementById('rmCoverSource').value = item.cover_source || '';
+                document.getElementById('rmPublicationId').value = String(item.publication_id || 0);
+                document.getElementById('rmPageNumber').value = String(Math.min(8, Math.max(1, Number(item.page_number || 1))));
+                const isPrem = item.is_premium !== false;
+                document.getElementById('rmAccessPremium').checked = isPrem;
+                document.getElementById('rmAccessFree').checked = !isPrem;
+                document.getElementById('rmIsHeadline').checked = !!item.is_headline;
                 previewRmCover(item.cover_image || '');
             } else {
-                const filterVal = presetPubId || document.getElementById('rmEditionFilter')?.value;
-                if (filterVal) document.getElementById('rmPublicationId').value = String(filterVal);
-                if (presetSlot) {
-                    document.getElementById('rmSlotOrder').value = String(presetSlot);
-                    document.getElementById('rmPageNumber').value = String(presetSlot);
-                }
-                document.getElementById('rmSyncToArticles').checked = true;
+                if (richEl) richEl.innerHTML = '';
+                document.getElementById('rmPublishedAt').value = formatDateTimeNowLocal();
+                populateReporterEditorDropdowns('', (currentUser && (currentUser.full_name || currentUser.name)) || 'Gatot Setia Budi');
+                const filterVal = presetPubId !== null ? presetPubId : (document.getElementById('rmEditionFilter')?.value || '0');
+                document.getElementById('rmPublicationId').value = String(filterVal || '0');
+                if (presetPage) document.getElementById('rmPageNumber').value = String(Math.min(8, Math.max(1, Number(presetPage))));
+                document.getElementById('rmAccessPremium').checked = true;
+                document.getElementById('rmAccessFree').checked = false;
+                document.getElementById('rmIsHeadline').checked = false;
             }
+            updateRmCharCounters();
+            updateRmWordCount();
             document.getElementById('readingModeModal').classList.remove('hidden');
         }
 
@@ -4201,36 +4705,55 @@
             document.getElementById('readingModeModal').classList.add('hidden');
         }
 
+        function submitReadingModeStatus(statusVal) {
+            document.getElementById('rmSubmitStatus').value = statusVal;
+            document.getElementById('readingModeForm').requestSubmit();
+        }
+
         async function handleReadingModeSubmit(e) {
             e.preventDefault();
             const id = document.getElementById('rmIdInput').value;
             const errBox = document.getElementById('rmFormError');
             if (errBox) errBox.classList.add('hidden');
 
-            const coverImg = document.getElementById('rmCoverImage').value.trim();
-            if (!coverImg) {
+            const richEl = document.getElementById('rmRichEditor');
+            const htmlContent = (richEl ? richEl.innerHTML : '').trim();
+            const plainText = (richEl ? richEl.innerText : '').trim();
+            const titleVal = document.getElementById('rmTitle').value.trim();
+
+            if (!titleVal || !plainText) {
                 if (errBox) {
-                    errBox.textContent = 'Foto pendukung artikel Mode Baca wajib diisi.';
+                    errBox.textContent = 'Judul dan Isi Berita Mode Baca wajib diisi.';
                     errBox.classList.remove('hidden');
                 }
                 return;
             }
 
-            const btn = document.getElementById('saveRmBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...';
+            const statusVal = document.getElementById('rmSubmitStatus').value || 'published';
+            const btn = statusVal === 'draft' ? document.getElementById('saveRmDraftBtn') : document.getElementById('saveRmBtn');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...';
+            }
 
             const payload = {
-                publication_id: parseInt(document.getElementById('rmPublicationId').value, 10),
-                slot_order: parseInt(document.getElementById('rmSlotOrder').value, 10),
+                publication_id: parseInt(document.getElementById('rmPublicationId').value || '0', 10),
                 page_number: parseInt(document.getElementById('rmPageNumber').value || '1', 10),
-                title: document.getElementById('rmTitle').value.trim(),
-                category_id: parseInt(document.getElementById('rmCategoryId').value || '1', 10),
-                author_name: document.getElementById('rmAuthorName').value.trim() || 'Redaksi Magelang Ekspres',
-                cover_image: coverImg,
-                excerpt: document.getElementById('rmExcerpt').value.trim(),
-                content: document.getElementById('rmContent').value.trim(),
-                sync_to_articles: document.getElementById('rmSyncToArticles').checked
+                title: titleVal,
+                description: document.getElementById('rmDescription').value.trim(),
+                content: htmlContent,
+                published_at: document.getElementById('rmPublishedAt').value.trim() || formatDateTimeNowLocal(),
+                reporter_name: document.getElementById('rmReporterName').value.trim(),
+                editor_name: document.getElementById('rmEditorName').value.trim() || 'Redaksi Magelang Ekspres',
+                cover_image: document.getElementById('rmCoverImage').value.trim(),
+                cover_caption: document.getElementById('rmCoverCaption').value.trim(),
+                cover_credit: document.getElementById('rmCoverCredit').value.trim(),
+                cover_source: document.getElementById('rmCoverSource').value.trim(),
+                is_premium: document.getElementById('rmAccessPremium').checked,
+                is_headline: document.getElementById('rmIsHeadline').checked,
+                status: statusVal,
+                sync_to_news: true
             };
 
             const url = id ? (API + '/api/admin/reading-mode/' + id) : (API + '/api/admin/reading-mode');
@@ -4248,7 +4771,7 @@
                     loadReadingMode();
                     loadArticles();
                     loadDashboardStats();
-                    showInlineBanner('rmInlineStatus', data.message || 'Artikel Mode Baca berhasil disimpan & disinkronkan ke halaman Berita!', 'success');
+                    showInlineBanner('rmInlineStatus', data.message || 'Artikel Mode Baca berhasil disimpan!', 'success');
                 } else {
                     if (errBox) {
                         errBox.textContent = data.message || 'Gagal menyimpan artikel Mode Baca.';
@@ -4261,8 +4784,10 @@
                     errBox.classList.remove('hidden');
                 }
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = 'Simpan Artikel Mode Baca';
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
             }
         }
 
@@ -4598,6 +5123,7 @@
                     currentStaffList = json.data;
                     renderStaffTable(currentStaffList);
                     populateAuthorDropdown();
+                    if (typeof populateReporterEditorDropdowns === 'function') populateReporterEditorDropdowns();
                 }
             } catch (e) {}
         }

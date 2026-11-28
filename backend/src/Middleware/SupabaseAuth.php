@@ -111,8 +111,8 @@ final class SupabaseAuth
         $allowedRoles = array_map(static fn ($v) => strtolower(trim((string) $v)), $allowedRoles);
         $userRole = strtolower(trim((string)($user['app_data']['role'] ?? $user['role'] ?? 'reader')));
 
-        // Hanya super_admin atau role yang secara eksplisit ada di $allowedRoles yang diizinkan
-        if ($userRole !== '' && ($userRole === 'super_admin' || in_array($userRole, $allowedRoles, true))) {
+        // Hanya super_admin/superadmin atau role yang secara eksplisit ada di $allowedRoles yang diizinkan
+        if ($userRole !== '' && ($userRole === 'super_admin' || $userRole === 'superadmin' || in_array($userRole, $allowedRoles, true))) {
             $user['role'] = $userRole;
             $user['profile'] = [
                 'id' => $user['id'],

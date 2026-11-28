@@ -975,22 +975,33 @@ function buildDefaultReadingModeForPublications(array $publications): array
         foreach ($templates as $tpl) {
             $slot = (int)$tpl['slot_order'];
             $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', $tpl['title_prefix']), '-'));
+            $isFreeItem = ($idCounter === 1);
+            $plainDesc = trim(preg_replace('/\s+/', ' ', strip_tags($tpl['content'])));
             $items[] = [
                 'id' => $idCounter++,
                 'publication_id' => $pubId,
                 'publication_title' => $pubTitle,
                 'article_id' => null,
                 'slot_order' => $slot,
-                'page_number' => (int)$tpl['page_number'],
-                'category_name' => $tpl['category_name'],
+                'page_number' => min(8, (int)$tpl['page_number']),
+                'category_name' => 'Mode Baca',
                 'title' => $tpl['title_prefix'],
+                'description' => mb_substr($plainDesc, 0, 155),
                 'share_slug' => 'baca-ed' . $pubId . '-s' . $slot . '-' . substr($slugBase, 0, 32),
-                'excerpt' => strip_tags(substr($tpl['content'], 0, 185)) . '...',
+                'excerpt' => mb_substr($plainDesc, 0, 155),
                 'content' => $tpl['content'],
                 'cover_image' => $tpl['cover_image'],
+                'cover_caption' => '',
+                'cover_credit' => '',
+                'cover_source' => '',
                 'author_name' => $tpl['author_name'],
+                'reporter_name' => $tpl['author_name'],
+                'editor_name' => 'Gatot Setia Budi',
+                'is_premium' => !$isFreeItem,
+                'is_headline' => ($slot === 1),
+                'status' => 'published',
                 'sync_to_news' => true,
-                'published_at' => $pubDate,
+                'published_at' => $pubDate . ' 08:00:00',
                 'created_at' => date('Y-m-d H:i:s'),
             ];
         }
@@ -1012,28 +1023,44 @@ function syncReadingModeItemToArticles(array &$store, array &$rmItem): void
         }
     }
 
-    $catName = trim((string)($rmItem['category_name'] ?? 'Berita Utama')) ?: 'Berita Utama';
-    $catSlug = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', $catName), '-'));
-    $cleanExcerpt = trim((string)($rmItem['excerpt'] ?? ''));
-    if ($cleanExcerpt === '') {
+    $catName = 'Mode Baca';
+    $catSlug = 'mode-baca';
+    $cleanDesc = trim((string)($rmItem['description'] ?? $rmItem['excerpt'] ?? ''));
+    if ($cleanDesc === '') {
         $plain = trim(preg_replace('/\s+/', ' ', strip_tags((string)($rmItem['content'] ?? ''))));
-        $cleanExcerpt = mb_substr($plain, 0, 180) . (mb_strlen($plain) > 180 ? '...' : '');
+        $cleanDesc = mb_substr($plain, 0, 160);
     }
+    $reporterName = trim((string)($rmItem['reporter_name'] ?? $rmItem['author_name'] ?? ''));
+    $editorName = trim((string)($rmItem['editor_name'] ?? 'Redaksi Magelang Ekspres')) ?: 'Redaksi Magelang Ekspres';
+    $authorDisplay = $reporterName !== '' ? $reporterName : $editorName;
+    $isPremium = array_key_exists('is_premium', $rmItem) ? (bool)$rmItem['is_premium'] : true;
+    $status = trim((string)($rmItem['status'] ?? 'published')) ?: 'published';
+    $publishedAt = trim((string)($rmItem['published_at'] ?? date('Y-m-d H:i:s'))) ?: date('Y-m-d H:i:s');
 
     if ($foundIdx !== null) {
         $store['articles'][$foundIdx]['title'] = $rmItem['title'];
         $store['articles'][$foundIdx]['category'] = $catName;
         $store['articles'][$foundIdx]['category_name'] = $catName;
         $store['articles'][$foundIdx]['category_slug'] = $catSlug;
-        $store['articles'][$foundIdx]['excerpt'] = $cleanExcerpt;
-        $store['articles'][$foundIdx]['summary'] = $cleanExcerpt;
+        $store['articles'][$foundIdx]['description'] = $cleanDesc;
+        $store['articles'][$foundIdx]['excerpt'] = $cleanDesc;
+        $store['articles'][$foundIdx]['summary'] = $cleanDesc;
         $store['articles'][$foundIdx]['content'] = $rmItem['content'];
         $store['articles'][$foundIdx]['cover_url'] = $rmItem['cover_image'];
         $store['articles'][$foundIdx]['cover_image'] = $rmItem['cover_image'];
-        $store['articles'][$foundIdx]['author_name'] = $rmItem['author_name'] ?: 'Redaksi Magelang Ekspres';
+        $store['articles'][$foundIdx]['cover_caption'] = (string)($rmItem['cover_caption'] ?? '');
+        $store['articles'][$foundIdx]['cover_credit'] = (string)($rmItem['cover_credit'] ?? '');
+        $store['articles'][$foundIdx]['cover_source'] = (string)($rmItem['cover_source'] ?? '');
+        $store['articles'][$foundIdx]['author_name'] = $authorDisplay;
+        $store['articles'][$foundIdx]['reporter_name'] = $reporterName;
+        $store['articles'][$foundIdx]['editor_name'] = $editorName;
+        $store['articles'][$foundIdx]['is_premium'] = $isPremium;
+        $store['articles'][$foundIdx]['is_headline'] = !empty($rmItem['is_headline']);
+        $store['articles'][$foundIdx]['status'] = $status;
+        $store['articles'][$foundIdx]['published_at'] = $publishedAt;
         $store['articles'][$foundIdx]['reading_mode_id'] = (int)$rmItem['id'];
         $store['articles'][$foundIdx]['reading_mode_slug'] = $rmItem['share_slug'];
-        $store['articles'][$foundIdx]['publication_id'] = (int)$rmItem['publication_id'];
+        $store['articles'][$foundIdx]['publication_id'] = (int)($rmItem['publication_id'] ?? 0);
         $store['articles'][$foundIdx]['updated_at'] = date('Y-m-d H:i:s');
         $rmItem['article_id'] = (int)$store['articles'][$foundIdx]['id'];
         return;
@@ -1052,20 +1079,27 @@ function syncReadingModeItemToArticles(array &$store, array &$rmItem): void
         'category_slug' => $catSlug,
         'title' => $rmItem['title'],
         'slug' => $rmItem['share_slug'] ?: ('mode-baca-' . $newArtId),
-        'excerpt' => $cleanExcerpt,
-        'summary' => $cleanExcerpt,
+        'description' => $cleanDesc,
+        'excerpt' => $cleanDesc,
+        'summary' => $cleanDesc,
         'content' => $rmItem['content'],
         'cover_url' => $rmItem['cover_image'],
         'cover_image' => $rmItem['cover_image'],
-        'author_name' => $rmItem['author_name'] ?: 'Redaksi Magelang Ekspres',
+        'cover_caption' => (string)($rmItem['cover_caption'] ?? ''),
+        'cover_credit' => (string)($rmItem['cover_credit'] ?? ''),
+        'cover_source' => (string)($rmItem['cover_source'] ?? ''),
+        'author_name' => $authorDisplay,
+        'reporter_name' => $reporterName,
+        'editor_name' => $editorName,
         'author_role' => 'Redaksi Mode Baca',
-        'is_premium' => false,
+        'is_premium' => $isPremium,
+        'is_headline' => !empty($rmItem['is_headline']),
         'is_from_reading_mode' => true,
         'reading_mode_id' => (int)$rmItem['id'],
         'reading_mode_slug' => $rmItem['share_slug'],
-        'publication_id' => (int)$rmItem['publication_id'],
-        'status' => 'published',
-        'published_at' => date('Y-m-d H:i:s'),
+        'publication_id' => (int)($rmItem['publication_id'] ?? 0),
+        'status' => $status,
+        'published_at' => $publishedAt,
         'created_at' => date('Y-m-d H:i:s'),
     ];
     array_unshift($store['articles'], $newArt);
@@ -1240,6 +1274,35 @@ function loadLocalStore(): array
     }
     if (empty($data['reading_mode_articles']) || !is_array($data['reading_mode_articles'])) {
         $data['reading_mode_articles'] = buildDefaultReadingModeForPublications($data['publications'] ?? getSamplePublicationsFallback());
+        $dirty = true;
+    }
+    // Kebijakan satu kali: seluruh artikel Mode Baca & Berita dibuat Premium, sisakan 1 Free
+    if (empty($data['meta']['reading_mode_premium_policy_v1'])) {
+        if (!isset($data['meta']) || !is_array($data['meta'])) {
+            $data['meta'] = [];
+        }
+        $rmIdx = 0;
+        foreach ($data['reading_mode_articles'] as &$rmItem) {
+            $rmItem['is_premium'] = ($rmIdx !== 0);
+            if (!isset($rmItem['description'])) $rmItem['description'] = (string)($rmItem['excerpt'] ?? '');
+            if (!isset($rmItem['reporter_name'])) $rmItem['reporter_name'] = (string)($rmItem['author_name'] ?? '');
+            if (!isset($rmItem['editor_name'])) $rmItem['editor_name'] = 'Gatot Setia Budi';
+            if (!isset($rmItem['status'])) $rmItem['status'] = 'published';
+            $rmIdx++;
+        }
+        unset($rmItem);
+
+        $artIdx = 0;
+        foreach ($data['articles'] as &$artItem) {
+            $artItem['is_premium'] = ($artIdx !== 0);
+            if (!isset($artItem['description'])) $artItem['description'] = (string)($artItem['excerpt'] ?? '');
+            if (!isset($artItem['reporter_name'])) $artItem['reporter_name'] = (string)($artItem['author_name'] ?? '');
+            if (!isset($artItem['editor_name'])) $artItem['editor_name'] = 'Gatot Setia Budi';
+            $artIdx++;
+        }
+        unset($artItem);
+
+        $data['meta']['reading_mode_premium_policy_v1'] = true;
         $dirty = true;
     }
     if (empty($data['company_profile']) || !is_array($data['company_profile'])) {
@@ -4274,13 +4337,46 @@ try {
     }
 
     /* ------------------------------------------------------------
-     * MODE BACA (5 ARTIKEL PER PDF + FOTO WAJIB + SHARE LINK + SINKRON BERITA)
+     * MODE BACA (BANK ARTIKEL + SHARE LINK + PAYWALL WAJIB LANGGANAN)
      * ------------------------------------------------------------ */
     if ($method === 'GET' && ($path === '/api/reading-mode' || $path === '/api/admin/reading-mode')) {
         $store = loadLocalStore();
         $list = $store['reading_mode_articles'] ?? [];
-        $pubFilter = isset($_GET['publication_id']) && $_GET['publication_id'] !== '' ? (int)$_GET['publication_id'] : 0;
+        $isAdminPath = ($path === '/api/admin/reading-mode');
+        $pubFilter = isset($_GET['publication_id']) && $_GET['publication_id'] !== '' ? (int)$_GET['publication_id'] : -1;
         $slugFilter = trim((string)($_GET['slug'] ?? ''));
+
+        // Cek hak akses pembaca/langganan untuk paywall server-side
+        $authUser = getAuthenticatedUser();
+        $hasFullAccess = false;
+        if ($authUser !== null) {
+            $role = strtolower((string)($authUser['role'] ?? 'reader'));
+            if (in_array($role, ['super_admin', 'superadmin', 'admin', 'editor', 'reporter', 'subscriber'], true) || !empty($authUser['is_subscribed'])) {
+                $hasFullAccess = true;
+            } else {
+                $uEmail = strtolower(trim((string)($authUser['email'] ?? '')));
+                foreach (($store['readers'] ?? []) as $rd) {
+                    if ($uEmail !== '' && strtolower(trim((string)($rd['email'] ?? ''))) === $uEmail) {
+                        if (!empty($rd['is_subscribed']) || ($rd['subscription_status'] ?? '') === 'active') {
+                            $hasFullAccess = true;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        $applyPaywall = static function (array $item) use ($hasFullAccess, $isAdminPath): array {
+            $isPremium = array_key_exists('is_premium', $item) ? (bool)$item['is_premium'] : true;
+            $item['is_premium'] = $isPremium;
+            if (!$isAdminPath && $isPremium && !$hasFullAccess) {
+                $item['is_locked'] = true;
+                $item['content'] = '';
+            } else {
+                $item['is_locked'] = false;
+            }
+            return $item;
+        };
 
         if ($slugFilter !== '') {
             $matched = null;
@@ -4290,15 +4386,47 @@ try {
                     break;
                 }
             }
+            if (!$matched) {
+                foreach (($store['articles'] ?? []) as $art) {
+                    if (($art['reading_mode_slug'] ?? '') === $slugFilter || ($art['slug'] ?? '') === $slugFilter || ('artikel-' . ($art['id'] ?? '')) === $slugFilter) {
+                        $matched = [
+                            'id' => (int)$art['id'],
+                            'article_id' => (int)$art['id'],
+                            'publication_id' => (int)($art['publication_id'] ?? 0),
+                            'title' => $art['title'] ?? '',
+                            'description' => $art['description'] ?? $art['excerpt'] ?? '',
+                            'content' => $art['content'] ?? '',
+                            'cover_image' => $art['cover_image'] ?? $art['cover_url'] ?? '',
+                            'cover_caption' => $art['cover_caption'] ?? '',
+                            'cover_credit' => $art['cover_credit'] ?? '',
+                            'cover_source' => $art['cover_source'] ?? '',
+                            'reporter_name' => $art['reporter_name'] ?? $art['author_name'] ?? '',
+                            'editor_name' => $art['editor_name'] ?? 'Redaksi Magelang Ekspres',
+                            'published_at' => $art['published_at'] ?? '',
+                            'is_premium' => array_key_exists('is_premium', $art) ? (bool)$art['is_premium'] : true,
+                            'status' => $art['status'] ?? 'published',
+                            'share_slug' => $art['reading_mode_slug'] ?? $art['slug'] ?? $slugFilter,
+                        ];
+                        break;
+                    }
+                }
+            }
             if (!$matched) respond(404, ['success' => false, 'message' => 'Artikel Mode Baca tidak ditemukan.']);
-            respond(200, ['success' => true, 'data' => $matched]);
+            respond(200, ['success' => true, 'data' => $applyPaywall($matched)]);
         }
 
+        // Pada admin atau ?all=1, tampilkan seluruh bank artikel Mode Baca (termasuk yang belum ditempel ke PDF koran)
+        if ($isAdminPath || !empty($_GET['all'])) {
+            if ($pubFilter >= 0) {
+                $list = array_values(array_filter($list, fn($i) => (int)($i['publication_id'] ?? 0) === $pubFilter));
+            }
+            usort($list, fn($a, $b) => ((int)($b['id'] ?? 0)) <=> ((int)($a['id'] ?? 0)));
+            respond(200, ['success' => true, 'data' => $list]);
+        }
+
+        // Filter publik: hanya artikel published
+        $list = array_values(array_filter($list, fn($i) => ($i['status'] ?? 'published') !== 'draft'));
         $pageFilter = isset($_GET['page']) && $_GET['page'] !== '' ? (int)$_GET['page'] : (isset($_GET['page_number']) && $_GET['page_number'] !== '' ? (int)$_GET['page_number'] : 0);
-
-        if ($pubFilter <= 0 && !empty($store['publications'])) {
-            $pubFilter = (int)$store['publications'][0]['id'];
-        }
 
         if ($pubFilter > 0) {
             $filtered = array_values(array_filter($list, fn($i) => (int)($i['publication_id'] ?? 0) === $pubFilter));
@@ -4306,86 +4434,67 @@ try {
                 $filteredPage = array_values(array_filter($filtered, fn($i) => (int)($i['page_number'] ?? 1) === $pageFilter));
                 if (!empty($filteredPage)) {
                     usort($filteredPage, fn($a, $b) => ((int)($a['slot_order'] ?? 0)) <=> ((int)($b['slot_order'] ?? 0)));
-                    respond(200, ['success' => true, 'data' => $filteredPage]);
-                }
-            }
-            // Jika halaman spesifik belum punya artikel tapi edisi punya, tampilkan artikel edisi tersebut
-            if (empty($filtered)) {
-                $pubObj = null;
-                foreach ($store['publications'] as $p) {
-                    if ((int)($p['id'] ?? 0) === $pubFilter) { $pubObj = $p; break; }
-                }
-                if ($pubObj) {
-                    $filtered = buildDefaultReadingModeForPublications([$pubObj]);
+                    respond(200, ['success' => true, 'data' => array_map($applyPaywall, $filteredPage)]);
                 }
             }
             usort($filtered, fn($a, $b) => ((int)($a['slot_order'] ?? 0)) <=> ((int)($b['slot_order'] ?? 0)));
-            respond(200, ['success' => true, 'data' => array_slice($filtered, 0, 100)]);
+            respond(200, ['success' => true, 'data' => array_map($applyPaywall, array_slice($filtered, 0, 100))]);
         }
 
-        usort($list, function ($a, $b) {
-            $pCmp = ((int)($b['publication_id'] ?? 0)) <=> ((int)($a['publication_id'] ?? 0));
-            return $pCmp !== 0 ? $pCmp : (((int)($a['slot_order'] ?? 0)) <=> ((int)($b['slot_order'] ?? 0)));
-        });
-        respond(200, ['success' => true, 'data' => $list]);
+        usort($list, fn($a, $b) => ((int)($b['id'] ?? 0)) <=> ((int)($a['id'] ?? 0)));
+        respond(200, ['success' => true, 'data' => array_map($applyPaywall, $list)]);
     }
 
     if ($method === 'POST' && ($path === '/api/admin/reading-mode' || $path === '/api/reading-mode')) {
-        SupabaseAuth::requireRole(['super_admin', 'admin', 'editor', 'reporter']);
+        SupabaseAuth::requireRole(['super_admin', 'superadmin', 'admin', 'editor', 'reporter']);
         $input = getJsonInput();
-        $pubId = (int)($input['publication_id'] ?? 0);
-        $slot = max(1, min(5, (int)($input['slot_order'] ?? 1)));
-        $title = trim((string)($input['title'] ?? ''));
-        $content = trim((string)($input['content'] ?? ''));
+        $pubId = max(0, (int)($input['publication_id'] ?? 0));
+        $slot = max(1, (int)($input['slot_order'] ?? 1));
+        $title = mb_substr(trim((string)($input['title'] ?? '')), 0, 110);
+        $description = mb_substr(trim((string)($input['description'] ?? $input['excerpt'] ?? '')), 0, 160);
+        $rawContent = trim((string)($input['content'] ?? ''));
+        $content = sanitizeRichHtml($rawContent);
         $coverImg = trim((string)($input['cover_image'] ?? $input['cover_url'] ?? ''));
-        $catName = trim((string)($input['category_name'] ?? $input['category'] ?? 'Berita Utama')) ?: 'Berita Utama';
-        $author = trim((string)($input['author_name'] ?? 'Redaksi Magelang Ekspres')) ?: 'Redaksi Magelang Ekspres';
-        $pageNum = max(1, (int)($input['page_number'] ?? $slot));
+        $coverCaption = trim((string)($input['cover_caption'] ?? ''));
+        $coverCredit = trim((string)($input['cover_credit'] ?? ''));
+        $coverSource = trim((string)($input['cover_source'] ?? ''));
+        $reporterName = trim((string)($input['reporter_name'] ?? ''));
+        $editorName = trim((string)($input['editor_name'] ?? 'Redaksi Magelang Ekspres')) ?: 'Redaksi Magelang Ekspres';
+        $author = $reporterName !== '' ? $reporterName : (trim((string)($input['author_name'] ?? '')) ?: $editorName);
+        $pageNum = max(1, min(8, (int)($input['page_number'] ?? 1)));
+        $publishedAt = trim((string)($input['published_at'] ?? '')) ?: date('Y-m-d H:i:s');
+        $isPremium = array_key_exists('is_premium', $input) ? filter_var($input['is_premium'], FILTER_VALIDATE_BOOLEAN) : true;
+        $isHeadline = filter_var($input['is_headline'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $status = in_array(strtolower(trim((string)($input['status'] ?? 'published'))), ['draft', 'published'], true)
+            ? strtolower(trim((string)($input['status'] ?? 'published')))
+            : 'published';
         $syncNews = isset($input['sync_to_news']) ? filter_var($input['sync_to_news'], FILTER_VALIDATE_BOOLEAN) : true;
 
-        if ($pubId <= 0 || $title === '' || $content === '') {
-            respond(422, ['success' => false, 'message' => 'Edisi koran, judul artikel, dan isi artikel Mode Baca wajib diisi.']);
-        }
-        if ($coverImg === '') {
-            respond(422, ['success' => false, 'message' => 'Foto/gambar pendukung wajib disertakan pada setiap artikel Mode Baca.']);
+        if ($title === '' || trim(strip_tags($content)) === '') {
+            respond(422, ['success' => false, 'message' => 'Judul artikel dan isi berita Mode Baca wajib diisi.']);
         }
 
         $store = loadLocalStore();
-        $pubTitle = 'Edisi #' . $pubId;
-        foreach ($store['publications'] as $p) {
-            if ((int)($p['id'] ?? 0) === $pubId) { $pubTitle = (string)$p['title']; break; }
-        }
-
-        $maxId = 0;
-        $existingIdx = null;
-        foreach ($store['reading_mode_articles'] as $idx => $rm) {
-            if ((int)($rm['id'] ?? 0) > $maxId) $maxId = (int)$rm['id'];
-            if ((int)($rm['publication_id'] ?? 0) === $pubId && (int)($rm['slot_order'] ?? 0) === $slot) {
-                $existingIdx = $idx;
+        $pubTitle = $pubId > 0 ? ('Edisi #' . $pubId) : 'Bank Mode Baca (Belum Ditempel ke PDF Koran)';
+        if ($pubId > 0) {
+            foreach ($store['publications'] as $p) {
+                if ((int)($p['id'] ?? 0) === $pubId) { $pubTitle = (string)$p['title']; break; }
             }
         }
 
-        $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', $title), '-'));
-        $plainExcerpt = trim(preg_replace('/\s+/', ' ', strip_tags($content)));
-        $excerpt = mb_substr($plainExcerpt, 0, 185) . (mb_strlen($plainExcerpt) > 185 ? '...' : '');
-
-        if ($existingIdx !== null) {
-            $rmItem = $store['reading_mode_articles'][$existingIdx];
-            $rmItem['title'] = $title;
-            $rmItem['category_name'] = $catName;
-            $rmItem['page_number'] = $pageNum;
-            $rmItem['excerpt'] = $excerpt;
-            $rmItem['content'] = (strpos($content, '<p') === false) ? ('<p>' . nl2br(htmlspecialchars($content, ENT_QUOTES, 'UTF-8')) . '</p>') : $content;
-            $rmItem['cover_image'] = $coverImg;
-            $rmItem['author_name'] = $author;
-            $rmItem['sync_to_news'] = $syncNews;
-            $rmItem['publication_title'] = $pubTitle;
-            $rmItem['updated_at'] = date('Y-m-d H:i:s');
-            syncReadingModeItemToArticles($store, $rmItem);
-            $store['reading_mode_articles'][$existingIdx] = $rmItem;
-            saveLocalStore($store);
-            respond(200, ['success' => true, 'message' => "Artikel Mode Baca Slot #{$slot} diperbarui & tersinkron ke halaman Berita.", 'data' => $rmItem]);
+        $maxId = 0;
+        foreach ($store['reading_mode_articles'] as $rm) {
+            if ((int)($rm['id'] ?? 0) > $maxId) $maxId = (int)$rm['id'];
         }
+
+        $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', $title), '-'));
+        $plainText = trim(preg_replace('/\s+/', ' ', strip_tags($content)));
+        if ($description === '') {
+            $description = mb_substr($plainText, 0, 160);
+        }
+        $formattedContent = (preg_match('/<(p|h2|div|ul|ol|figure)\b/i', $content))
+            ? $content
+            : ('<p>' . nl2br(htmlspecialchars($content, ENT_QUOTES, 'UTF-8')) . '</p>');
 
         $newId = $maxId + 1;
         $rmItem = [
@@ -4395,43 +4504,89 @@ try {
             'article_id' => null,
             'slot_order' => $slot,
             'page_number' => $pageNum,
-            'category_name' => $catName,
+            'category_name' => 'Mode Baca',
             'title' => $title,
-            'share_slug' => 'baca-' . $pubId . '-' . $slot . '-' . substr($slugBase, 0, 32) . '-' . $newId,
-            'excerpt' => $excerpt,
-            'content' => (strpos($content, '<p') === false) ? ('<p>' . nl2br(htmlspecialchars($content, ENT_QUOTES, 'UTF-8')) . '</p>') : $content,
+            'description' => $description,
+            'share_slug' => 'baca-' . ($slugBase !== '' ? substr($slugBase, 0, 48) : 'artikel') . '-' . $newId,
+            'excerpt' => $description,
+            'content' => $formattedContent,
             'cover_image' => $coverImg,
+            'cover_caption' => $coverCaption,
+            'cover_credit' => $coverCredit,
+            'cover_source' => $coverSource,
             'author_name' => $author,
+            'reporter_name' => $reporterName,
+            'editor_name' => $editorName,
+            'is_premium' => $isPremium,
+            'is_headline' => $isHeadline,
+            'status' => $status,
             'sync_to_news' => $syncNews,
-            'published_at' => date('Y-m-d'),
+            'published_at' => $publishedAt,
             'created_at' => date('Y-m-d H:i:s'),
         ];
         syncReadingModeItemToArticles($store, $rmItem);
-        $store['reading_mode_articles'][] = $rmItem;
+        array_unshift($store['reading_mode_articles'], $rmItem);
         saveLocalStore($store);
-        respond(201, ['success' => true, 'message' => "Artikel Mode Baca Slot #{$slot} berhasil dibuat & otomatis tampil di Berita.", 'data' => $rmItem]);
+        $statusLabel = $status === 'draft' ? 'disimpan sebagai Draft' : 'berhasil dipublikasikan';
+        respond(201, ['success' => true, 'message' => "Artikel Mode Baca {$statusLabel} dengan Share Link aktif.", 'data' => $rmItem]);
     }
 
     if ($method === 'PUT' && (preg_match('#^/api/admin/reading-mode/([0-9]+)$#', $path, $rmUpdM) || preg_match('#^/api/reading-mode/([0-9]+)$#', $path, $rmUpdM))) {
-        SupabaseAuth::requireRole(['super_admin', 'admin', 'editor', 'reporter']);
+        SupabaseAuth::requireRole(['super_admin', 'superadmin', 'admin', 'editor', 'reporter']);
         $rmId = (int)$rmUpdM[1];
         $input = getJsonInput();
         $store = loadLocalStore();
         $updated = null;
         foreach ($store['reading_mode_articles'] as $idx => $rm) {
             if ((int)($rm['id'] ?? 0) === $rmId) {
-                if (!empty($input['publication_id'])) $rm['publication_id'] = (int)$input['publication_id'];
-                if (!empty($input['slot_order'])) $rm['slot_order'] = max(1, min(5, (int)$input['slot_order']));
-                if (!empty($input['page_number'])) $rm['page_number'] = max(1, (int)$input['page_number']);
-                if (!empty($input['title'])) $rm['title'] = trim((string)$input['title']);
-                if (!empty($input['category_name'])) $rm['category_name'] = trim((string)$input['category_name']);
-                if (!empty($input['author_name'])) $rm['author_name'] = trim((string)$input['author_name']);
-                if (!empty($input['cover_image'])) $rm['cover_image'] = trim((string)$input['cover_image']);
-                if (!empty($input['content'])) {
-                    $c = trim((string)$input['content']);
-                    $rm['content'] = (strpos($c, '<p') === false) ? ('<p>' . nl2br(htmlspecialchars($c, ENT_QUOTES, 'UTF-8')) . '</p>') : $c;
-                    $plain = trim(preg_replace('/\s+/', ' ', strip_tags($rm['content'])));
-                    $rm['excerpt'] = mb_substr($plain, 0, 185) . (mb_strlen($plain) > 185 ? '...' : '');
+                if (array_key_exists('publication_id', $input)) {
+                    $newPubId = max(0, (int)$input['publication_id']);
+                    $rm['publication_id'] = $newPubId;
+                    $rm['publication_title'] = $newPubId > 0 ? ('Edisi #' . $newPubId) : 'Bank Mode Baca (Belum Ditempel ke PDF Koran)';
+                    if ($newPubId > 0) {
+                        foreach ($store['publications'] as $p) {
+                            if ((int)($p['id'] ?? 0) === $newPubId) { $rm['publication_title'] = (string)$p['title']; break; }
+                        }
+                    }
+                }
+                if (isset($input['slot_order'])) $rm['slot_order'] = max(1, (int)$input['slot_order']);
+                if (isset($input['page_number'])) $rm['page_number'] = max(1, min(8, (int)$input['page_number']));
+                if (isset($input['title']) && trim((string)$input['title']) !== '') {
+                    $rm['title'] = mb_substr(trim((string)$input['title']), 0, 110);
+                }
+                if (array_key_exists('description', $input) || array_key_exists('excerpt', $input)) {
+                    $d = mb_substr(trim((string)($input['description'] ?? $input['excerpt'] ?? '')), 0, 160);
+                    $rm['description'] = $d;
+                    $rm['excerpt'] = $d;
+                }
+                if (array_key_exists('reporter_name', $input)) {
+                    $rm['reporter_name'] = trim((string)$input['reporter_name']);
+                    $rm['author_name'] = $rm['reporter_name'] !== '' ? $rm['reporter_name'] : ($rm['editor_name'] ?? 'Redaksi Magelang Ekspres');
+                }
+                if (array_key_exists('editor_name', $input)) {
+                    $rm['editor_name'] = trim((string)$input['editor_name']) ?: 'Redaksi Magelang Ekspres';
+                }
+                if (array_key_exists('cover_image', $input)) $rm['cover_image'] = trim((string)$input['cover_image']);
+                if (array_key_exists('cover_caption', $input)) $rm['cover_caption'] = trim((string)$input['cover_caption']);
+                if (array_key_exists('cover_credit', $input)) $rm['cover_credit'] = trim((string)$input['cover_credit']);
+                if (array_key_exists('cover_source', $input)) $rm['cover_source'] = trim((string)$input['cover_source']);
+                if (array_key_exists('published_at', $input) && trim((string)$input['published_at']) !== '') {
+                    $rm['published_at'] = trim((string)$input['published_at']);
+                }
+                if (array_key_exists('is_premium', $input)) {
+                    $rm['is_premium'] = filter_var($input['is_premium'], FILTER_VALIDATE_BOOLEAN);
+                }
+                if (array_key_exists('is_headline', $input)) {
+                    $rm['is_headline'] = filter_var($input['is_headline'], FILTER_VALIDATE_BOOLEAN);
+                }
+                if (isset($input['status']) && in_array(strtolower(trim((string)$input['status'])), ['draft', 'published'], true)) {
+                    $rm['status'] = strtolower(trim((string)$input['status']));
+                }
+                if (isset($input['content']) && trim((string)$input['content']) !== '') {
+                    $c = sanitizeRichHtml(trim((string)$input['content']));
+                    $rm['content'] = (preg_match('/<(p|h2|div|ul|ol|figure)\b/i', $c))
+                        ? $c
+                        : ('<p>' . nl2br(htmlspecialchars($c, ENT_QUOTES, 'UTF-8')) . '</p>');
                 }
                 if (isset($input['sync_to_news'])) $rm['sync_to_news'] = filter_var($input['sync_to_news'], FILTER_VALIDATE_BOOLEAN);
                 $rm['updated_at'] = date('Y-m-d H:i:s');
@@ -4443,7 +4598,7 @@ try {
         }
         if (!$updated) respond(404, ['success' => false, 'message' => 'Artikel Mode Baca tidak ditemukan.']);
         saveLocalStore($store);
-        respond(200, ['success' => true, 'message' => 'Artikel Mode Baca diperbarui & tersinkron ke Berita.', 'data' => $updated]);
+        respond(200, ['success' => true, 'message' => 'Artikel Mode Baca berhasil diperbarui.', 'data' => $updated]);
     }
 
     if ($method === 'DELETE' && (preg_match('#^/api/admin/reading-mode/([0-9]+)$#', $path, $rmDelM) || preg_match('#^/api/reading-mode/([0-9]+)$#', $path, $rmDelM))) {

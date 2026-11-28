@@ -4723,65 +4723,31 @@
         }
 
         function openArticleDetailModal(articleId) {
-            if (!readerUser || (!readerUser.email && !readerUser.uid)) {
-                openAuthModal('register');
-                return;
-            }
-
             const art = allArticles.find(a => Number(a.id) === Number(articleId)) || allArticles[0];
             if (!art) return;
-
-            const isSubscribed = !!(readerUser && (readerUser.is_subscribed || readerUser.is_vip || readerUser.role === 'subscriber'));
-            const isPremium = !!(art.is_premium || (art.category && art.category.toLowerCase().includes('premium')));
-
-            if (isPremium && !isSubscribed) {
-                openLockedNewspaperPaywall('ed-nov-04', 'langganan');
-                showToast('Akses artikel premium ini memerlukan langganan resmi Magelang Ekspres.', 'info');
-                return;
-            }
-
-            currentArticleDetail = art;
-            const pageBadge = document.getElementById('art-modal-page');
-            const rubricBadge = document.getElementById('art-modal-rubric');
-            const bodyEl = document.getElementById('art-modal-body');
-            const footerEl = document.getElementById('art-modal-footer');
-
-            if (pageBadge) pageBadge.textContent = 'BERITA UTAMA';
-            if (rubricBadge) rubricBadge.textContent = art.category || 'KEDU RAYA';
-
-            if (bodyEl) {
-                bodyEl.innerHTML = `
-                    <h2 class="font-masthead font-bold text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">${art.title}</h2>
-                    <div class="art-meta-row text-xs text-slate-500 dark:text-slate-400 space-y-0.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-                        <div>Terbit: ${art.published_at || 'Terbaru'} &bull; Wartawan/Penulis: ${art.author_name || 'Redaksi ME'}</div>
-                    </div>
-                    <img src="${art.cover_image || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800'}" onclick="openImageZoomModal(this.src, '${art.title.replace(/'/g, "\\'")}')" class="w-full h-64 sm:h-72 object-cover rounded-2xl cursor-zoom-in hover:opacity-95 shadow-sm" alt="${art.title}" title="Klik untuk memperbesar gambar">
-                    <div class="art-content-prose space-y-3 text-sm sm:text-[15px] text-slate-800 dark:text-slate-200 leading-relaxed pt-2">
-                        ${art.content || `<p>${art.summary || ''}</p>`}
-                    </div>
-                `;
-                applyArticleVisualZoom();
-            }
-
-            if (footerEl) {
-                footerEl.innerHTML = `
-                    <span class="text-slate-500 dark:text-slate-400">Hak Cipta &copy; Magelang Ekspres</span>
-                    <button type="button" onclick="closeArticleModal()" class="px-3.5 py-1.5 bg-[#135CA8] hover:bg-[#0E4885] text-white rounded-xl font-bold transition">Tutup Berita</button>
-                `;
-            }
-
-            updateModalBookmarkBtn(savedArticleIds.has(Number(art.id)));
-            const modal = document.getElementById('article-reader-modal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
+            openReadingModeArticleObject({
+                id: art.reading_mode_id || art.id,
+                article_id: art.id,
+                publication_id: art.publication_id || activeEditionId,
+                title: art.title,
+                description: art.description || art.excerpt || '',
+                content: art.content || '',
+                cover_image: art.cover_image || art.cover_url || '',
+                cover_caption: art.cover_caption || '',
+                cover_credit: art.cover_credit || '',
+                cover_source: art.cover_source || '',
+                reporter_name: art.reporter_name || art.author_name || '',
+                editor_name: art.editor_name || 'Redaksi Magelang Ekspres',
+                published_at: art.published_at || 'Terbaru',
+                is_premium: art.is_premium !== false,
+                share_slug: art.reading_mode_slug || art.slug || ('artikel-' + art.id)
+            });
         }
 
         function getUniqueReadingModeUrl(art) {
             const base = window.location.origin + window.location.pathname;
             if (art && art.share_slug) {
-                return `${base}?read=${encodeURIComponent(art.share_slug)}${art.publication_id ? '&edition=' + encodeURIComponent(art.publication_id) : ''}`;
+                return `${base}?read=${encodeURIComponent(art.share_slug)}`;
             }
             if (art && art.id) {
                 return `${base}?read=${encodeURIComponent('artikel-' + art.id)}`;
@@ -4819,19 +4785,42 @@
             const photoUrl = rmItem.cover_image || 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=900';
             const cleanTitle = String(rmItem.title || 'Artikel Mode Baca');
             const safeTitleJs = cleanTitle.replace(/'/g, "\\'");
-            const contentHtml = (rmItem.content || '').includes('<p')
-                ? rmItem.content
-                : `<p>${rmItem.content || rmItem.excerpt || 'Liputan lengkap Redaksi Magelang Ekspres.'}</p>`;
+            const isSubscribed = !!(readerUser && (
+                readerUser.is_subscribed ||
+                readerUser.is_vip ||
+                readerUser.role === 'subscriber' ||
+                readerUser.role === 'super_admin' ||
+                readerUser.role === 'superadmin' ||
+                readerUser.role === 'admin' ||
+                readerUser.subscription_status === 'active'
+            ));
+            const isPremium = rmItem.is_premium !== false;
+            const isLocked = !!(rmItem.is_locked || (isPremium && !isSubscribed));
+
+            const reporterName = String(rmItem.reporter_name || '').trim();
+            const editorName = String(rmItem.editor_name || 'Redaksi Magelang Ekspres').trim();
+            const publishedAt = String(rmItem.published_at || rmItem.updated_at || 'Edisi Terkini').trim();
+            const photoCaptionParts = [
+                rmItem.cover_caption || '',
+                rmItem.cover_credit ? `(${rmItem.cover_credit})` : '',
+                rmItem.cover_source ? `Sumber: ${rmItem.cover_source}` : ''
+            ].filter(Boolean).join(' ');
+
+            const rawContent = String(rmItem.content || '').trim();
+            const contentHtml = rawContent
+                ? (/<(p|h2|div|ul|ol|figure)\b/i.test(rawContent) ? rawContent : `<p>${rawContent}</p>`)
+                : '';
 
             currentArticleDetail = {
                 id: rmItem.article_id || rmItem.id || Date.now(),
                 title: cleanTitle,
-                category: rmItem.category_name || rmItem.category || 'Mode Baca',
-                author_name: rmItem.author_name || 'Redaksi Magelang Ekspres',
-                published_at: rmItem.published_at || rmItem.updated_at || 'Edisi Terkini',
+                reporter_name: reporterName,
+                editor_name: editorName,
+                author_name: reporterName || editorName,
+                published_at: publishedAt,
                 cover_image: photoUrl,
-                summary: rmItem.excerpt || '',
                 content: contentHtml,
+                is_premium: isPremium,
                 share_slug: rmItem.share_slug || ('mode-baca-' + (rmItem.id || '1')),
                 publication_id: rmItem.publication_id || activeEditionId
             };
@@ -4841,28 +4830,67 @@
             const bodyEl = document.getElementById('art-modal-body');
             const footerEl = document.getElementById('art-modal-footer');
 
-            if (pageBadge) pageBadge.textContent = `MODE BACA • HAL ${rmItem.page_number || rmItem.slot_order || 1}`;
-            if (rubricBadge) rubricBadge.textContent = currentArticleDetail.category;
+            if (pageBadge) pageBadge.textContent = rmItem.page_number ? `MODE BACA • HAL ${rmItem.page_number}` : 'MODE BACA';
+            if (rubricBadge) {
+                rubricBadge.textContent = isPremium ? 'PREMIUM' : 'GRATIS (FREE)';
+            }
 
             if (bodyEl) {
+                const lockedPaywallHtml = `
+                    <div class="relative mt-3 rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-gradient-to-b from-amber-50/95 via-white to-slate-50 dark:from-slate-800 dark:via-slate-900 dark:to-slate-950 p-6 sm:p-8 text-center shadow-lg">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-3 text-2xl shadow-sm">
+                            <i class="fa-solid fa-lock"></i>
+                        </div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-[11px] font-black uppercase tracking-wider mb-2">
+                            Konten Eksklusif Pelanggan
+                        </span>
+                        <h3 class="font-masthead font-black text-lg sm:text-xl text-slate-900 dark:text-white leading-snug">
+                            Artikel Ini Tertutup Khusus Pelanggan Magelang Ekspres
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto mt-2 leading-relaxed">
+                            Berlangganan sekarang untuk membuka seluruh berita Mode Baca dan Koran Digital 8 Halaman tanpa batas.
+                        </p>
+                        <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                            <button type="button" onclick="closeArticleModal(); openLockedNewspaperPaywall('${String(rmItem.publication_id || 'ed-nov-04')}', 'langganan')" class="w-full sm:w-auto px-6 py-3 bg-[#135CA8] hover:bg-[#0E4885] text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-crown text-amber-300"></i>
+                                <span>Langganan Sekarang untuk Membaca</span>
+                            </button>
+                            ${(!readerUser || (!readerUser.email && !readerUser.uid)) ? `
+                                <button type="button" onclick="closeArticleModal(); openAuthModal('login')" class="w-full sm:w-auto px-5 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl transition">
+                                    Sudah Langganan? Masuk
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+
                 bodyEl.innerHTML = `
                     <h2 class="font-masthead font-bold text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">${cleanTitle}</h2>
-                    <div class="art-meta-row text-xs text-slate-500 dark:text-slate-400 space-y-0.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-                        <div>Mode Baca E-Paper &bull; Penulis: ${currentArticleDetail.author_name} &bull; ${currentArticleDetail.published_at}</div>
+                    <div class="art-meta-row text-xs text-slate-500 dark:text-slate-400 space-y-1 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                        <div><i class="fa-regular fa-clock mr-1"></i>Tanggal Publish: <strong class="text-slate-700 dark:text-slate-200">${publishedAt}</strong></div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                            ${reporterName ? `<span>Reporter: <strong class="text-slate-700 dark:text-slate-200">${reporterName}</strong></span>` : ''}
+                            <span>Editor: <strong class="text-slate-700 dark:text-slate-200">${editorName}</strong></span>
+                        </div>
                     </div>
-                    <div class="relative rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center">
-                        <img src="${photoUrl}" loading="lazy" decoding="async" onclick="openImageZoomModal(this.src, '${safeTitleJs}')" class="w-full h-64 sm:h-72 object-contain cursor-zoom-in" alt="${cleanTitle}" title="Klik untuk memperbesar foto">
-                    </div>
-                    <div class="art-content-prose space-y-3 text-sm sm:text-[15px] text-slate-800 dark:text-slate-200 leading-relaxed pt-2">
-                        ${contentHtml}
-                    </div>
+                    ${photoUrl ? `
+                        <div class="relative rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center">
+                            <img src="${photoUrl}" loading="lazy" decoding="async" onclick="openImageZoomModal(this.src, '${safeTitleJs}')" class="w-full h-64 sm:h-72 object-contain cursor-zoom-in" alt="${cleanTitle}" title="Klik untuk memperbesar foto">
+                        </div>
+                        ${photoCaptionParts ? `<p class="art-caption-row text-xs text-slate-500 dark:text-slate-400 italic">${photoCaptionParts}</p>` : ''}
+                    ` : ''}
+                    ${isLocked ? lockedPaywallHtml : `
+                        <div class="art-content-prose space-y-3 text-sm sm:text-[15px] text-slate-800 dark:text-slate-200 leading-relaxed pt-2 [&_h2]:text-lg [&_h2]:font-black [&_h2]:text-slate-900 dark:[&_h2]:text-white [&_h2]:pt-2 [&_a]:text-[#135CA8] dark:[&_a]:text-sky-400 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5">
+                            ${contentHtml}
+                        </div>
+                    `}
                 `;
                 applyArticleVisualZoom();
             }
 
             if (footerEl) {
                 footerEl.innerHTML = `
-                    <span class="text-slate-500 dark:text-slate-400">Mode Baca &bull; Magelang Ekspres (Korane Wong Kedu)</span>
+                    <span class="text-slate-500 dark:text-slate-400">Mode Baca &bull; Magelang Ekspres</span>
                     <button type="button" onclick="closeArticleModal()" class="px-3.5 py-1.5 bg-[#135CA8] hover:bg-[#0E4885] text-white rounded-xl font-bold transition">Tutup Mode Baca</button>
                 `;
             }
@@ -4889,7 +4917,13 @@
                 const params = new URLSearchParams(window.location.search);
                 const slug = params.get('read');
                 if (!slug) return;
-                const res = await fetch(API + '/api/reading-mode?slug=' + encodeURIComponent(slug), { cache: 'no-store' });
+                const hdrs = {};
+                const rToken = localStorage.getItem('me_reader_token') || localStorage.getItem('me_admin_token') || '';
+                if (rToken) hdrs['Authorization'] = 'Bearer ' + rToken;
+                const res = await fetch(API + '/api/reading-mode?slug=' + encodeURIComponent(slug), {
+                    cache: 'no-store',
+                    headers: hdrs
+                });
                 const json = await res.json();
                 if (res.ok && json.success && json.data) {
                     openReadingModeArticleObject(json.data);

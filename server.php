@@ -201,6 +201,61 @@ if ($uri !== '/' && is_file($filePath)) {
 // 4. Jika mengakses direktori seperti /portal-web/ atau /admin-web/ (dengan kompresi GZIP agar transfer ke HP 6x lebih cepat)
 if (is_dir($filePath) && is_file(rtrim($filePath, '/\\') . '/index.html')) {
     $htmlContent = file_get_contents(rtrim($filePath, '/\\') . '/index.html');
+
+    // Dynamic Open Graph & Meta Description injection untuk Share Link Mode Baca (?read=slug)
+    // Deskripsi hanya tampil di pratinjau Share Link (WhatsApp/Sosmed), TIDAK di halaman baca artikel.
+    if (str_contains($uri, '/portal-web') && !empty($_GET['read'])) {
+        $readSlug = trim((string)$_GET['read']);
+        $storeFile = __DIR__ . '/backend/storage/db_store.json';
+        if ($readSlug !== '' && is_file($storeFile)) {
+            $storeData = json_decode((string)@file_get_contents($storeFile), true);
+            $matchedArt = null;
+            if (is_array($storeData)) {
+                foreach (($storeData['reading_mode_articles'] ?? []) as $rm) {
+                    if (($rm['share_slug'] ?? '') === $readSlug || (string)($rm['id'] ?? '') === $readSlug) {
+                        $matchedArt = $rm;
+                        break;
+                    }
+                }
+                if (!$matchedArt) {
+                    foreach (($storeData['articles'] ?? []) as $a) {
+                        if (($a['reading_mode_slug'] ?? '') === $readSlug || ($a['slug'] ?? '') === $readSlug || ('artikel-' . ($a['id'] ?? '')) === $readSlug) {
+                            $matchedArt = $a;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (is_array($matchedArt)) {
+                $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
+                $ogTitle = htmlspecialchars((string)($matchedArt['title'] ?? 'Magelang Ekspres'), ENT_QUOTES, 'UTF-8');
+                $rawDesc = trim((string)($matchedArt['description'] ?? $matchedArt['excerpt'] ?? ''));
+                $ogDesc = htmlspecialchars($rawDesc !== '' ? $rawDesc : $ogTitle, ENT_QUOTES, 'UTF-8');
+                $rawImg = trim((string)($matchedArt['cover_image'] ?? $matchedArt['cover_url'] ?? ''));
+                if ($rawImg !== '' && !preg_match('#^https?://#i', $rawImg)) {
+                    $rawImg = $scheme . '://' . $host . '/' . ltrim($rawImg, '/');
+                }
+                $ogImg = htmlspecialchars($rawImg !== '' ? $rawImg : ($scheme . '://' . $host . '/assets/images/logo-aplikasi.png'), ENT_QUOTES, 'UTF-8');
+                $ogUrl = htmlspecialchars($scheme . '://' . $host . ($_SERVER['REQUEST_URI'] ?? '/portal-web/'), ENT_QUOTES, 'UTF-8');
+                $ogTags = "\n    <!-- Dynamic Share Link Open Graph (Mode Baca) -->\n"
+                    . "    <meta name=\"description\" content=\"{$ogDesc}\">\n"
+                    . "    <meta property=\"og:type\" content=\"article\">\n"
+                    . "    <meta property=\"og:site_name\" content=\"Magelang Ekspres\">\n"
+                    . "    <meta property=\"og:title\" content=\"{$ogTitle}\">\n"
+                    . "    <meta property=\"og:description\" content=\"{$ogDesc}\">\n"
+                    . "    <meta property=\"og:image\" content=\"{$ogImg}\">\n"
+                    . "    <meta property=\"og:url\" content=\"{$ogUrl}\">\n"
+                    . "    <meta name=\"twitter:card\" content=\"summary_large_image\">\n"
+                    . "    <meta name=\"twitter:title\" content=\"{$ogTitle}\">\n"
+                    . "    <meta name=\"twitter:description\" content=\"{$ogDesc}\">\n"
+                    . "    <meta name=\"twitter:image\" content=\"{$ogImg}\">\n";
+                $htmlContent = preg_replace('/<title>.*?<\/title>/is', "<title>{$ogTitle} — Magelang Ekspres</title>", $htmlContent, 1) ?? $htmlContent;
+                $htmlContent = str_replace('</head>', $ogTags . '</head>', $htmlContent);
+            }
+        }
+    }
+
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
