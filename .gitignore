@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+backend/.env
+*.local
+
+# Scratch & temporary files
+scratch/
+.local/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Dependencies & build artifacts
+node_modules/
+vendor/
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/windows/flutter/ephemeral/
+mobile/linux/flutter/ephemeral/
+mobile/macos/Flutter/ephemeral/
+mobile/android/.gradle/
+# Large raw print design archives (CorelDRAW / EPS / raw archive folder)
+*.cdr
+*.eps
+KORAN DIGITAL Dokumen/
+

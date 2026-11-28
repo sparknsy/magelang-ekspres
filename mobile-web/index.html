@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/mobile-web/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Magelang Ekspres - Portal Berita & E-Paper Digital Magelang">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Magelang Ekspres">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Magelang Ekspres - Portal Berita & E-Paper Digital</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="canvaskit/chromium/canvaskit.wasm" as="fetch" crossorigin>
+  <script>
+    window.flutterConfiguration = { canvasKitBaseUrl: "/canvaskit/" };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: clip;
+      background-color: #0b192c;
+    }
+  </style>
+</head>
+<body>
+  <div id="splash" style="position:fixed;inset:0;background:linear-gradient(180deg,#060B14 0%,#0B192C 55%,#040810 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#fff;transition:opacity 0.12s ease-out;">
+    <img src="favicon.png" alt="Magelang Ekspres" width="92" height="92" decoding="async" style="width:92px;height:92px;border-radius:22px;box-shadow:0 10px 26px rgba(0,0,0,0.42);margin-bottom:16px;" />
+    <span style="font-size:9.5px;font-weight:800;color:#38BDF8;letter-spacing:1.2px;background:rgba(56,189,248,0.12);padding:3px 10px;border-radius:12px;margin-bottom:8px;">KORAN DIGITAL &amp; PORTAL BERITA</span>
+    <h1 style="font-size:22px;font-weight:900;margin:0 0 5px 0;letter-spacing:-0.4px;color:#fff;">MAGELANG EKSPRES</h1>
+    <p style="color:#DC2626;font-size:12px;font-weight:bold;font-style:italic;margin:0 0 24px 0;">Akurat, Terpercaya, dan Menginspirasi</p>
+    <div style="width:72px;height:3px;background:rgba(56,189,248,0.18);border-radius:3px;overflow:hidden;position:relative;">
+      <div style="width:28px;height:3px;background:#38BDF8;border-radius:3px;animation:meSlide 0.8s ease-in-out infinite;"></div>
+    </div>
+    <style>@keyframes meSlide{0%{transform:translateX(-28px)}50%{transform:translateX(72px)}100%{transform:translateX(-28px)}}</style>
+  </div>
+  <script>
+    // Bersihkan Service Worker lama agar browser selalu memuat versi terbaru
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) { r.unregister(); });
+      }).catch(function () {});
+    }
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('splash');
+      if (!splash) return;
+      splash.style.opacity = '0';
+      splash.style.pointerEvents = 'none';
+      setTimeout(function () { if (splash && splash.parentNode) splash.remove(); }, 130);
+    });
+  </script>
+  <script src="flutter_bootstrap.js?v=20261121" async></script>
+</body>
+</html>

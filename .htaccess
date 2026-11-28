@@ -1,0 +1,12 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Direct API requests to backend
+    RewriteRule ^api/(.*)$ backend/public/index.php/$1 [QSA,L]
+    RewriteRule ^api$ backend/public/index.php [QSA,L]
+
+    # Root redirect to portal-web
+    RewriteRule ^$ portal-web/ [R=301,L]
+    RewriteRule ^index\.html$ portal-web/ [R=301,L]
+</IfModule>

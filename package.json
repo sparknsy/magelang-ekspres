@@ -1,0 +1,13 @@
+{
+  "name": "magelang_express",
+  "version": "1.0.0",
+  "description": "Starter awal frontend Flutter dan backend PHP untuk aplikasi e-paper.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

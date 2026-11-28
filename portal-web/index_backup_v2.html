@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magelang Ekspres - Portal Berita & E-Paper Digital</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Newspaper Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter & Merriweather -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                            gold: '#d97706',
+                            red: '#dc2626'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .news-text-sm { font-size: 0.925rem; line-height: 1.6; }
+        .news-text-md { font-size: 1.05rem; line-height: 1.75; }
+        .news-text-lg { font-size: 1.25rem; line-height: 1.85; }
+        
+        .transition-theme {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Glassmorphism blur effects for gated content */
+        .premium-blur-overlay {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            background: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.95) 80%);
+        }
+        .dark .premium-blur-overlay {
+            background: linear-gradient(180deg, rgba(15,23,42,0.4) 0%, rgba(15,23,42,0.98) 80%);
+        }
+
+        .flipbook-page {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+            transition: transform 0.4s ease;
+        }
+    </style>
+</head>
+<body class="h-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-theme antialiased selection:bg-brand-500 selection:text-white">
+
+    <div id="app" class="min-h-screen flex flex-col md:flex-row">
+        
+        <!-- SIDEBAR PENGGUNA (LEFT SIDEBAR) -->
+        <aside id="sidebar" class="w-full md:w-72 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-30 md:sticky md:top-0 md:h-screen transition-theme">
+            
+            <!-- Logo & Brand Header -->
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <a href="#" onclick="switchCategory('Beranda'); return false;" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 rounded-xl bg-brand-700 flex items-center justify-center text-white font-black text-xl shadow-md shadow-brand-700/30 group-hover:scale-105 transition-transform">
+                        ME
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg leading-none tracking-tight text-slate-900 dark:text-white">
+                            MAGELANG <span class="text-brand-700 dark:text-brand-500">EKSPRES</span>
+                        </h1>
+                        <p class="text-[10px] tracking-wider uppercase text-slate-500 font-semibold mt-1">Portal Berita Digital</p>
+                    </div>
+                </a>
+                <button id="mobile-menu-toggle" class="md:hidden text-slate-600 dark:text-slate-300 p-2">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Live Search Bar -->
+            <div class="p-4 border-b border-slate-100 dark:border-slate-800/60">
+                <form id="searchForm" onsubmit="handleSearch(event)" class="relative">
+                    <input type="text" id="searchInput" placeholder="Cari berita & e-paper..." 
+                        class="w-full pl-9 pr-8 py-2 text-xs rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                    <button type="reset" onclick="clearSearch()" class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs hidden" id="searchResetBtn">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Realtime Active Readers Widget (Sidebar) -->
+            <div class="px-4 py-3 bg-brand-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 text-xs">
+                <div class="flex items-center justify-between font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                    <span class="flex items-center gap-2">
+                        <span class="relative flex h-2 w-2">
+                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        Pembaca Aktif Realtime
+                    </span>
+                    <span id="active-reader-count" class="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold px-2 py-0.5 rounded-full text-[11px]">
+                        1,482 online
+                    </span>
+                </div>
+                <div class="space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400" id="sidebar-online-users">
+                    <!-- Dynamic live user stream -->
+                </div>
+            </div>
+
+            <!-- Scrollable Navigation Items -->
+            <nav id="nav-container" class="flex-1 overflow-y-auto px-4 py-4 space-y-6 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700">
+                
+                <!-- REDAKSIONAL CATEGORIES -->
+                <div>
+                    <h2 class="px-2 text-[11px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500 mb-2">REDAKSIONAL</h2>
+                    <div class="space-y-0.5" id="nav-redaksional">
+                        <!-- Navigation items dynamically rendered -->
+                    </div>
+                </div>
+
+                <!-- LOKAL REGIONAL CATEGORIES -->
+                <div>
+                    <h2 class="px-2 text-[11px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500 mb-2">LOKAL</h2>
+                    <div class="space-y-0.5" id="nav-lokal">
+                        <!-- Navigation items dynamically rendered -->
+                    </div>
+                </div>
+
+                <!-- USER UTILITIES & ACCOUNT -->
+                <div>
+                    <h2 class="px-2 text-[11px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500 mb-2">PRODUK & AKUN</h2>
+                    <div class="space-y-0.5">
+                        <button onclick="switchCategory('E-Paper Digital')" class="nav-item w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-newspaper text-brand-600 w-4 text-center"></i> E-Paper Digital
+                            </span>
+                            <span class="text-[10px] bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-300 px-1.5 py-0.5 rounded font-bold">PDF</span>
+                        </button>
+                        <button onclick="openSubscriptionModal()" class="nav-item w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-qrcode text-brand-gold w-4 text-center"></i> Berlangganan QRIS
+                            </span>
+                            <span id="badge-subscription" class="text-[10px] bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded font-bold">FREE</span>
+                        </button>
+                        <button onclick="switchCategory('Favorit Saya')" class="nav-item w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-bookmark text-amber-500 w-4 text-center"></i> Favorit Saya
+                            </span>
+                            <span id="bookmark-count" class="text-[10px] bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-bold">0</span>
+                        </button>
+                        <button onclick="openSettingsModal()" class="nav-item w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-sliders text-slate-500 w-4 text-center"></i> Pengaturan
+                            </span>
+                        </button>
+                        <a href="../admin-web/index.html" class="nav-item w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg text-brand-700 dark:text-brand-400 bg-brand-50/60 dark:bg-brand-950/40 hover:bg-brand-100 dark:hover:bg-brand-900/60 transition-colors mt-2">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-shield-halved w-4 text-center text-amber-500"></i> Panel Super Admin
+                            </span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        </a>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Bottom User Profile Strip -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 flex items-center justify-between">
+                <div class="flex items-center gap-3 overflow-hidden cursor-pointer" onclick="openSettingsModal()">
+                    <img id="user-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="Profile" class="w-9 h-9 rounded-full object-cover border border-slate-300 dark:border-slate-700">
+                    <div class="truncate">
+                        <p id="user-name" class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">Siti Rahmawati</p>
+                        <p id="user-status-text" class="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-400" id="status-indicator-dot"></span>
+                            <span>Gratis (Biasa)</span>
+                        </p>
+                    </div>
+                </div>
+                <button onclick="toggleUserSubscriptionState()" title="Ganti Mode Akses (Uji Coba Subskripsi)" class="p-2 text-slate-500 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors">
+                    <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-900 transition-theme">
+            
+            <!-- Top App Bar / Header Navigation -->
+            <header class="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-6 py-3 flex items-center justify-between transition-theme">
+                
+                <!-- Category Title & Breadcrumb -->
+                <div class="flex items-center gap-3">
+                    <h2 id="current-category-title" class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                        Beranda
+                    </h2>
+                    <span id="category-badge" class="hidden md:inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950/80 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                        Utama
+                    </span>
+                </div>
+
+                <!-- Interactive Header Controls -->
+                <div class="flex items-center gap-2 md:gap-4">
+                    
+                    <!-- Font Size Control Toggle -->
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                        <button onclick="setFontSize('sm')" id="btn-font-sm" class="px-2 py-1 text-xs font-bold rounded text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700 transition-all">A-</button>
+                        <button onclick="setFontSize('md')" id="btn-font-md" class="px-2 py-1 text-xs font-bold rounded bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-400 shadow-sm transition-all">A</button>
+                        <button onclick="setFontSize('lg')" id="btn-font-lg" class="px-2 py-1 text-xs font-bold rounded text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700 transition-all">A+</button>
+                    </div>
+
+                    <!-- Dark Mode Toggle Button -->
+                    <button onclick="toggleDarkMode()" class="p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg border border-slate-200 dark:border-slate-700 transition-all" title="Mode Gelap/Terang">
+                        <i id="dark-mode-icon" class="fa-solid fa-moon text-xs"></i>
+                    </button>
+
+                    <!-- Subscription CTA Banner Header -->
+                    <button id="header-sub-btn" onclick="openSubscriptionModal()" class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-500 to-brand-700 hover:from-amber-600 hover:to-brand-800 text-white shadow-md shadow-brand-700/20 transition-all">
+                        <i class="fa-solid fa-crown text-amber-300"></i>
+                        <span>Langganan QRIS</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Active Filter / Search Query Banner -->
+            <div id="search-results-banner" class="hidden bg-amber-50 dark:bg-slate-800/80 border-b border-amber-200 dark:border-slate-700 px-6 py-2.5 flex items-center justify-between">
+                <p class="text-xs text-amber-800 dark:text-amber-200">
+                    Menampilkan hasil pencarian untuk: <strong id="search-query-text" class="underline">...</strong>
+                </p>
+                <button onclick="clearSearch()" class="text-xs font-bold text-amber-900 dark:text-amber-100 hover:underline">
+                    Hapus Filter
+                </button>
+            </div>
+
+            <!-- MAIN NEWS & E-PAPER CONTAINER -->
+            <div id="content-container" class="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-10">
+                <!-- Content injected dynamically via JS based on Category/Search/E-Paper -->
+            </div>
+
+        </main>
+    </div>
+
+    <!-- READ ARTICLE MODAL -->
+    <div id="article-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transition-theme my-auto">
+            
+            <!-- Modal Top Bar -->
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-950/50">
+                <div class="flex items-center gap-3">
+                    <span id="modal-category" class="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider rounded bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300">
+                        Nasional
+                    </span>
+                    <span id="modal-date" class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        22 Oktober 2026
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="modal-bookmark-btn" onclick="toggleBookmarkCurrentModal()" class="p-2 text-slate-500 hover:text-amber-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Simpan ke Favorit">
+                        <i id="modal-bookmark-icon" class="fa-regular fa-bookmark text-base"></i>
+                    </button>
+                    <button onclick="closeArticleModal()" class="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Article Content Scrollable Body -->
+            <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 scrollbar-thin">
+                
+                <h1 id="modal-title" class="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight font-serif">
+                    Judul Berita Utama Magelang Ekspres
+                </h1>
+
+                <!-- Journalist Meta & Read Count -->
+                <div class="flex flex-wrap items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-pen-nib text-brand-600"></i>
+                        <span>Wartawan: <strong id="modal-author" class="text-slate-700 dark:text-slate-300">Redaksi ME</strong></span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span><i class="fa-regular fa-eye mr-1"></i> <span id="modal-views">3,240</span> dibaca</span>
+                        <span><i class="fa-regular fa-clock mr-1"></i> 3 menit baca</span>
+                    </div>
+                </div>
+
+                <!-- Featured Image -->
+                <div class="relative rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <img id="modal-image" src="" alt="News Image" class="w-full h-64 md:h-80 object-cover">
+                    <p id="modal-caption" class="p-2 text-[11px] italic text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-950 text-center">
+                        Keterangan Foto Berita Magelang Ekspres
+                    </p>
+                </div>
+
+                <!-- Article Body Text container -->
+                <div id="modal-body-container" class="relative min-h-[200px]">
+                    <div id="modal-body" class="news-text-md space-y-4 font-serif text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <!-- Dynamic Text Body -->
+                    </div>
+
+                    <!-- GATED PREMIUM CONTENT BLUR OVERLAY (FOR GUESTS) -->
+                    <div id="modal-premium-gate" class="hidden absolute inset-x-0 bottom-0 top-20 premium-blur-overlay flex flex-col items-center justify-center p-6 text-center rounded-b-xl border-t border-amber-300/30">
+                        <div class="w-16 h-16 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4 shadow-lg">
+                            <i class="fa-solid fa-lock text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Konten Eksklusif Pelanggan Premium</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 max-w-md mb-6 leading-relaxed">
+                            Anda membaca pratinjau gratis. Dapatkan akses penuh ke seluruh analisis mendalam, e-paper digital, dan laporan investigasi lokal Magelang Ekspres.
+                        </p>
+                        <button onclick="closeArticleModal(); openSubscriptionModal();" class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-brand-700 text-white font-bold text-xs shadow-lg shadow-amber-500/30 hover:scale-105 transition-all flex items-center gap-2">
+                            <i class="fa-solid fa-qrcode"></i>
+                            Buka Akses via QRIS Sekarang (Rp 15.000 / Bulan)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Native Social Media Share Intent Bar -->
+                <div class="pt-6 border-t border-slate-200 dark:border-slate-800">
+                    <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Bagikan Berita Ini:</p>
+                    <div class="flex items-center gap-2">
+                        <button onclick="shareArticle('whatsapp')" class="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                            <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
+                        </button>
+                        <button onclick="shareArticle('facebook')" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                            <i class="fa-brands fa-facebook-f text-sm"></i> Facebook
+                        </button>
+                        <button onclick="shareArticle('twitter')" class="flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                            <i class="fa-brands fa-x-twitter text-sm"></i> X / Twitter
+                        </button>
+                        <button onclick="shareArticle('copy')" class="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-300 transition-colors" title="Salin Tautan">
+                            <i class="fa-regular fa-copy text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- QRIS SUBSCRIPTION GATEWAY MODAL -->
+    <div id="subscription-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 relative overflow-hidden">
+            <button onclick="closeSubscriptionModal()" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="text-center space-y-2 mb-6">
+                <span class="px-3 py-1 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 rounded-full text-[10px] font-bold tracking-widest uppercase">
+                    Akses Berlangganan Digital
+                </span>
+                <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Berlangganan Magelang Ekspres</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Dukung Jurnalistik Lokal Berkualitas & Bebas Iklan</p>
+            </div>
+
+            <!-- Subscription Tiers Toggle -->
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div onclick="selectTier('monthly')" id="tier-monthly" class="cursor-pointer p-4 rounded-xl border-2 border-brand-600 bg-brand-50/30 dark:bg-brand-950/20 relative">
+                    <span class="absolute -top-2.5 right-2 px-2 py-0.5 bg-brand-600 text-white text-[9px] font-bold rounded">POPULER</span>
+                    <p class="text-xs font-bold text-slate-600 dark:text-slate-400">Bulanan</p>
+                    <p class="text-xl font-black text-slate-900 dark:text-white mt-1">Rp 15.000 <span class="text-[10px] font-normal text-slate-500">/bln</span></p>
+                    <p class="text-[10px] text-slate-500 mt-2">Akses 3 Perangkat Maksimal</p>
+                </div>
+                <div onclick="selectTier('yearly')" id="tier-yearly" class="cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 transition-all">
+                    <p class="text-xs font-bold text-slate-600 dark:text-slate-400">Tahunan (Hemat 25%)</p>
+                    <p class="text-xl font-black text-slate-900 dark:text-white mt-1">Rp 135.000 <span class="text-[10px] font-normal text-slate-500">/thn</span></p>
+                    <p class="text-[10px] text-slate-500 mt-2">Bonus Arsip 1 Tahun</p>
+                </div>
+            </div>
+
+            <!-- QRIS Dynamic QR Code Box -->
+            <div class="bg-slate-50 dark:bg-slate-950 p-6 rounded-xl border border-slate-200 dark:border-slate-800 text-center space-y-4">
+                <div class="flex items-center justify-center gap-2">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/a/a2/Logo_QRIS.svg" alt="QRIS Logo" class="h-6">
+                    <span class="text-[11px] font-semibold text-slate-500">Semua Bank & E-Wallet (BCA, Mandiri, BRI, GoPay, OVO, ShopeePay)</span>
+                </div>
+
+                <div class="relative w-48 h-48 mx-auto bg-white p-3 rounded-lg border border-slate-300 shadow-inner flex items-center justify-center">
+                    <img id="qris-image" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=MAGELANG_EKSPRES_SUB_PRO_15000" alt="Kode QRIS Magelang Ekspres" class="w-full h-full object-contain">
+                </div>
+
+                <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Scan QRIS di atas dengan aplikasi m-Banking atau e-Wallet Anda.
+                </p>
+
+                <div class="pt-2">
+                    <button onclick="simulatePaymentSuccess()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i>
+                        Simulasi Pembayaran Berhasil
+                    </button>
+                    <p class="text-[10px] text-slate-400 mt-2">Sistem akan secara otomatis memverifikasi transaksi dalam 3 detik.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- USER SETTINGS & DEVICE MANAGEMENT MODAL -->
+    <div id="settings-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 relative">
+            <button onclick="closeSettingsModal()" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-sliders text-brand-600"></i> Pengaturan Akun & Perangkat
+            </h3>
+
+            <div class="space-y-4">
+                <!-- User Detail Form -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Nama Lengkap</label>
+                    <input type="text" id="setting-name" value="Siti Rahmawati" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Email</label>
+                    <input type="email" id="setting-email" value="siti.rahma@gmail.com" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Nomor Telepon</label>
+                    <input type="text" id="setting-phone" value="+62 812-3456-7890" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                </div>
+
+                <!-- Multi Device Session Monitor (1 account = 3 devices limit) -->
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Perangkat Aktif (SLA 3/3 Limit)</span>
+                        <span class="text-[10px] text-brand-600 font-bold">1 Account = Max 3 Devices</span>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-laptop text-brand-600"></i>
+                                <div>
+                                    <p class="font-semibold text-slate-800 dark:text-slate-200">Chrome - Windows (Perangkat Ini)</p>
+                                    <p class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">Aktif Sekarang • Magelang, ID</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-mobile-screen text-slate-500"></i>
+                                <div>
+                                    <p class="font-semibold text-slate-800 dark:text-slate-200">Samsung Galaxy S24 (Android)</p>
+                                    <p class="text-[10px] text-slate-400">Terakhir aktif 12 mnt lalu</p>
+                                </div>
+                            </div>
+                            <button onclick="showToast('Sesi perangkat Samsung Galaxy S24 telah diputuskan.', 'info')" class="text-[10px] text-red-600 font-bold hover:underline">Putuskan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex justify-end gap-2">
+                    <button onclick="saveUserSettings()" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-xl transition-all">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- JAVASCRIPT APPLICATION CORE -->
+    <script>
+        /* --- STATE MANAGEMENT --- */
+        const state = {
+            isSubscriber: localStorage.getItem('me_is_subscriber') === 'true', // Saved subscriber state
+            currentCategory: 'Beranda',
+            searchQuery: '',
+            fontSize: localStorage.getItem('me_font_size') || 'md', // sm, md, lg
+            isDarkMode: localStorage.getItem('me_dark_mode') === 'true',
+            bookmarks: JSON.parse(localStorage.getItem('me_bookmarks') || '[]'),
+            activeModalArticle: null,
+            onlineCount: 1482,
+            apiBase: 'http://127.0.0.1:8080/api'
+        };
+
+        /* --- CATEGORIES LIST FROM SPEC --- */
+        const categoriesRedaksional = [
+            { name: 'Beranda', icon: 'fa-house' },
+            { name: 'Nasional', icon: 'fa-flag' },
+            { name: 'Jawa Tengah', icon: 'fa-map-location-dot' },
+            { name: 'Ekonomi', icon: 'fa-chart-line' },
+            { name: 'Olahraga', icon: 'fa-trophy' },
+            { name: 'Pendidikan', icon: 'fa-graduation-cap' },
+            { name: 'Wisata', icon: 'fa-umbrella-beach' },
+            { name: 'Lifestyle', icon: 'fa-icons' },
+            { name: 'Opini', icon: 'fa-comments' },
+            { name: 'Catatan Dahlan Iskan', icon: 'fa-feather' }
+        ];
+
+        const categoriesLokal = [
+            { name: 'Kota Magelang', icon: 'fa-city' },
+            { name: 'Kabupaten Magelang', icon: 'fa-tree' },
+            { name: 'Temanggung', icon: 'fa-mountain' },
+            { name: 'Purworejo', icon: 'fa-landmark' }
+        ];
+
+        /* --- REALISTIC SAMPLE NEWS DATABASE --- */
+        let articlesDB = [
+            {
+                id: 101,
+                title: 'Revitalisasi Alun-Alun Kota Magelang Tahap II Resmi Dimulai, Fokus Fasilitas Publik & UMKM',
+                category: 'Kota Magelang',
+                date: '22 Oktober 2026',
+                author: 'Budi Santoso (ME)',
+                views: 4520,
+                isPremium: false,
+                image: 'https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?w=800&auto=format&fit=crop&q=80',
+                caption: 'Suasana Alun-Alun Kota Magelang yang menjadi pusat kegiatan ekonomi warga.',
+                summary: 'Pemerintah Kota Magelang mengalokasikan anggaran untuk penataan kawasan heritage dan ruang terbuka hijau guna mendongkrak pariwisata daerah.',
+                body: `<p>Pemerintah Kota Magelang secara resmi meresmikan mulainya revitalisasi Alun-Alun tahap II. Langkah strategis ini diambil guna mempercantik wajah pusat kota sekaligus meningkatkan kenyamanan bagi para pedagang UMKM lokal serta pengunjung wisata sejarah.</p>
+                       <p>Wali Kota Magelang menyampaikan bahwa revitalisasi tidak akan menghilangkan nilai-nilai sejarah dan kebudayaan setempat, melainkan memperkuat pencahayaan, memperluas trotoar pejalan kaki, serta menyediakan fasilitas umum yang ramah disabilitas.</p>
+                       <p>Para pelaku usaha ekonomi kreatif menyambut hangat program ini dan berharap kunjungan wisatawan domestik dapat meningkat hingga 30 persen pada akhir tahun mendatang.</p>`
+            },
+            {
+                id: 102,
+                title: 'EKSKLUSIF: Analisis Skema Insentif Petani Tembakau di Temanggung Hadapi Musim Panen 2026',
+                category: 'Temanggung',
+                date: '22 Oktober 2026',
+                author: 'Rina Wijaya (Investigasi ME)',
+                views: 8930,
+                isPremium: true,
+                image: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=800&auto=format&fit=crop&q=80',
+                caption: 'Hamparan perkebunan temanggung di lereng Sumbing yang siap dipanen.',
+                summary: 'Laporan eksklusif mengenai dinamika harga serapan pabrikan tembakau serta kebijakan insentif pupuk daerah yang mempengaruhi kesejahteraan petani.',
+                body: `<p>Kabupaten Temanggung memasuki fase krusial panen raya tembakau tahun ini. Berdasarkan hasil investigasi tim redaksi Magelang Ekspres, stabilitas harga jual di tingkat gudang pabrikan besar menjadi sorotan utama.</p>
+                       <p>Para petani di lereng Gunung Sumbing dan Sindoro berharap alokasi Dana Bagi Hasil Cukai Hasil Tembakau (DBHCHT) dapat disalurkan secara tepat sasaran dalam bentuk bantuan sarana prasarana serta jaminan asuransi panen.</p>
+                       <p>Pakar ekonomi pertanian menilai sinergi antara asosiasi petani, pemerintah daerah, dan pengusaha rokok nasional harus diperkuat agar rantai pasok tidak terdistorsi oleh spekulan menengah.</p>`
+            },
+            {
+                id: 103,
+                title: 'Catatan Dahlan Iskan: Kecepatan Kereta & Ketepatan Keputusan',
+                category: 'Catatan Dahlan Iskan',
+                date: '21 Oktober 2026',
+                author: 'Dahlan Iskan',
+                views: 12450,
+                isPremium: true,
+                image: 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=800&auto=format&fit=crop&q=80',
+                caption: 'Ilustrasi laju perkeretaapian dan transformasi infrastruktur modern.',
+                summary: 'Catatan mingguan mendalam mengenai efisiensi transportasi publik dan dampaknya terhadap pertumbuhan ekonomi kawasan Jateng selatan.',
+                body: `<p>Saya selalu takjub memperhatikan bagaimana efisiensi transportasi dapat merubah wajah perekonomian sebuah kota kecil dalam kurun waktu kurang dari lima tahun.</p>
+                       <p>Konektivitas antara wilayah Magelang, Purworejo, hingga Semarang kini memerlukan standar eksekusi baru. Bukan sekadar wacana di meja rapat, tapi keberanian mengambil keputusan cepat dengan risiko yang terukur.</p>
+                       <p>Ketika infrastruktur terkoneksi, mobilitas warga bergerak dinamis. Di situlah pusat pertumbuhan ekonomi baru akan lahir tanpa harus membebani kota-kota besar yang sudah padat.</p>`
+            },
+            {
+                id: 104,
+                title: 'Dinas Pendidikan Kabupaten Magelang Luncurkan Program Digitalisasi Sekolah Desa',
+                category: 'Pendidikan',
+                date: '21 Oktober 2026',
+                author: 'Agus Pratama (ME)',
+                views: 2100,
+                isPremium: false,
+                image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=800&auto=format&fit=crop&q=80',
+                caption: 'Siswa sekolah dasar di Magelang memanfaatkan komputer tablet untuk pembelajaran digital.',
+                summary: 'Sebanyak 120 SD dan SMP di wilayah perdesaan Kabupaten Magelang kini dilengkapi perangkat smart classroom dan akses internet cepat.',
+                body: `<p>Dinas Pendidikan dan Kebudayaan Kabupaten Magelang resmi meluncurkan program Digitalisasi Sekolah Desa sebagai bagian dari pemerataan kualitas pendidikan.</p>
+                       <p>Program ini menyasar sekolah-sekolah yang berada di wilayah pinggiran agar para siswa memiliki akses teknologi pembelajaran yang setara dengan wilayah perkotaan.</p>`
+            },
+            {
+                id: 105,
+                title: 'Kunjungan Wisatawan Borobudur Melonjak 45%, Jalur Utama Purworejo-Magelang Dipadatin Kendaraan',
+                category: 'Wisata',
+                date: '20 Oktober 2026',
+                author: 'Siti Handayani (ME)',
+                views: 6710,
+                isPremium: false,
+                image: 'https://images.unsplash.com/photo-1609949279531-cf48d64bed89?w=800&auto=format&fit=crop&q=80',
+                caption: 'Kemegahan Candi Borobudur saat dipadati pengunjung di akhir pekan.',
+                summary: 'Peningkatan volume kendaraan terpantau di jalur perbatasan Purworejo dan Magelang seiring libur panjang keagamaan.',
+                body: `<p>Tingkat kunjungan ke Kawasan Strategis Pariwisata Nasional (KSPN) Borobudur mengalami lonjakan signifikan akhir pekan ini. Dinas Perhubungan melakukan rekayasa lalu lintas di sejumlah persimpangan rawan kemacetan.</p>`
+            },
+            {
+                id: 106,
+                title: 'Prospek Pasar Beras Organik Purworejo Tembus Pasar Ekspor Singapura',
+                category: 'Purworejo',
+                date: '20 Oktober 2026',
+                author: 'Dedi Kurniawan',
+                views: 3890,
+                isPremium: true,
+                image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&auto=format&fit=crop&q=80',
+                caption: 'Kawasan persawahan beras organik ramah lingkungan di Kabupaten Purworejo.',
+                summary: 'Kelompok tani tani makmur Purworejo berhasil memenuhi kualifikasi mutu internasional untuk pengiriman reguler beras organik.',
+                body: `<p>Keberhasilan kelompok tani di Purworejo menembus pasar mancanegara bukti nyata kualitas komoditas pangan lokal unggulan. Dukungan sistem irigasi teknis dan sertifikasi organik menjadi kunci utama keberhasilan ekspor ini.</p>`
+            }
+        ];
+
+        /* --- SAMPLE E-PAPER EDITIONS DATABASE --- */
+        let epaperDB = [
+            {
+                id: 'EP-2026-10-22',
+                editionDate: 'Kamis, 22 Oktober 2026',
+                title: 'E-Paper Magelang Ekspres - Edisi 22 Okt 2026',
+                pagesCount: 16,
+                coverImage: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=600&auto=format&fit=crop&q=80',
+                isTeaserFree: true
+            },
+            {
+                id: 'EP-2026-10-21',
+                editionDate: 'Rabu, 21 Oktober 2026',
+                title: 'E-Paper Magelang Ekspres - Edisi 21 Okt 2026',
+                pagesCount: 16,
+                coverImage: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=600&auto=format&fit=crop&q=80',
+                isTeaserFree: true
+            },
+            {
+                id: 'EP-2026-10-20',
+                editionDate: 'Selasa, 20 Oktober 2026',
+                title: 'E-Paper Magelang Ekspres - Edisi 20 Okt 2026',
+                pagesCount: 12,
+                coverImage: 'https://images.unsplash.com/photo-1588681664899-f142ff2dc9b1?w=600&auto=format&fit=crop&q=80',
+                isTeaserFree: false
+            }
+        ];
+
+        /* --- INITIALIZATION ON DOM LOAD --- */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Apply saved dark mode
+            if (state.isDarkMode) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('dark-mode-icon').className = 'fa-solid fa-sun text-amber-400 text-xs';
+            }
+
+            // Apply saved font size
+            setFontSize(state.fontSize, false);
+
+            // Update user subscription state in UI
+            updateUserSubscriptionUI();
+
+            // Render categories & content
+            renderSidebarNav();
+            renderActiveCategoryContent();
+            initLiveUserTicker();
+
+            // Fetch live API articles in background
+            fetchApiArticles();
+
+            // Mobile menu listener
+            document.getElementById('mobile-menu-toggle').addEventListener('click', () => {
+                const sidebar = document.getElementById('sidebar');
+                sidebar.classList.toggle('hidden');
+            });
+        });
+
+        /* --- FETCH LIVE ARTICLES FROM BACKEND API --- */
+        async function fetchApiArticles() {
+            try {
+                const res = await fetch(`${state.apiBase}/articles`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const json = await res.json();
+                if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+                    const apiArticles = json.data.map(item => ({
+                        id: Number(item.id),
+                        title: item.title,
+                        category: item.category_name || 'Nasional',
+                        date: item.published_at ? new Date(item.published_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Terbaru',
+                        author: 'Redaksi ME',
+                        views: Math.floor(Math.random() * 4000) + 1200,
+                        isPremium: Boolean(item.is_premium),
+                        image: item.cover_url || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&auto=format&fit=crop&q=80',
+                        caption: item.title,
+                        summary: item.excerpt || (item.content ? item.content.slice(0, 150) + '...' : ''),
+                        body: item.content ? (item.content.startsWith('<') ? item.content : `<p>${item.content}</p>`) : '<p>Konten berita lengkap dari redaksi Magelang Ekspres.</p>'
+                    }));
+
+                    // Prepend new articles to database
+                    const existingIds = new Set(apiArticles.map(a => a.id));
+                    articlesDB = [...apiArticles, ...articlesDB.filter(a => !existingIds.has(a.id))];
+                    renderActiveCategoryContent();
+                }
+            } catch (err) {
+                console.log("Menggunakan dataset cadangan lokal:", err);
+            }
+        }
+
+        /* --- SIDEBAR NAV RENDERER --- */
+        function renderSidebarNav() {
+            const redaksionalContainer = document.getElementById('nav-redaksional');
+            const lokalContainer = document.getElementById('nav-lokal');
+
+            redaksionalContainer.innerHTML = categoriesRedaksional.map(cat => `
+                <button onclick="switchCategory('${cat.name}')" class="nav-item w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg ${state.currentCategory === cat.name ? 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-400 font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'} transition-colors">
+                    <span class="flex items-center gap-2.5">
+                        <i class="fa-solid ${cat.icon} w-4 text-center text-slate-400"></i> ${cat.name}
+                    </span>
+                </button>
+            `).join('');
+
+            lokalContainer.innerHTML = categoriesLokal.map(cat => `
+                <button onclick="switchCategory('${cat.name}')" class="nav-item w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg ${state.currentCategory === cat.name ? 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-400 font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'} transition-colors">
+                    <span class="flex items-center gap-2.5">
+                        <i class="fa-solid ${cat.icon} w-4 text-center text-brand-600"></i> ${cat.name}
+                    </span>
+                </button>
+            `).join('');
+
+            document.getElementById('bookmark-count').innerText = state.bookmarks.length;
+        }
+
+        /* --- CATEGORY SWITCHER --- */
+        function switchCategory(categoryName) {
+            state.currentCategory = categoryName;
+            state.searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('search-results-banner').classList.add('hidden');
+            
+            document.getElementById('current-category-title').innerText = categoryName;
+            renderSidebarNav();
+            renderActiveCategoryContent();
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* --- MAIN CONTENT DISPLAY SWITCHER --- */
+        function renderActiveCategoryContent() {
+            const container = document.getElementById('content-container');
+            container.innerHTML = '';
+
+            if (state.currentCategory === 'E-Paper Digital') {
+                renderEPaperGrid(container);
+                return;
+            }
+
+            if (state.currentCategory === 'Favorit Saya') {
+                renderBookmarksList(container);
+                return;
+            }
+
+            // Filter articles based on Category or Search Query
+            let filtered = articlesDB;
+            if (state.searchQuery.trim() !== '') {
+                const q = state.searchQuery.toLowerCase();
+                filtered = articlesDB.filter(a => a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q) || a.category.toLowerCase().includes(q));
+            } else if (state.currentCategory !== 'Beranda') {
+                filtered = articlesDB.filter(a => a.category.toLowerCase() === state.currentCategory.toLowerCase());
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 space-y-4">
+                        <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                            <i class="fa-solid fa-newspaper text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-700 dark:text-slate-300">Belum Ada Berita untuk Kategori Ini</h3>
+                        <p class="text-xs text-slate-500">Silakan pilih kategori redaksional lain atau kata kunci pencarian baru.</p>
+                        <button onclick="switchCategory('Beranda')" class="px-4 py-2 bg-brand-700 text-white rounded-lg text-xs font-bold">Kembali ke Beranda</button>
+                    </div>
+                `;
+                return;
+            }
+
+            // HEADLINE BANNER (First Article)
+            if (state.currentCategory === 'Beranda' && !state.searchQuery) {
+                const headline = filtered[0];
+                container.appendChild(createHeadlineWidget(headline));
+            }
+
+            // NEWS GRID LIST
+            const gridSection = document.createElement('div');
+            gridSection.className = 'space-y-4';
+
+            const gridTitle = document.createElement('h3');
+            gridTitle.className = 'text-base font-bold text-slate-900 dark:text-white uppercase tracking-wider border-l-4 border-brand-700 pl-3';
+            gridTitle.innerText = state.currentCategory === 'Beranda' ? 'Berita Terkini & Populer' : `Kanal ${state.currentCategory}`;
+            gridSection.appendChild(gridTitle);
+
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
+
+            const listData = (state.currentCategory === 'Beranda' && !state.searchQuery) ? filtered.slice(1) : filtered;
+            listData.forEach(article => {
+                grid.appendChild(createArticleCard(article));
+            });
+
+            gridSection.appendChild(grid);
+            container.appendChild(gridSection);
+        }
+
+        /* --- HEADLINE WIDGET COMPONENT --- */
+        function createHeadlineWidget(article) {
+            const div = document.createElement('div');
+            div.className = 'relative rounded-2xl overflow-hidden bg-slate-900 text-white shadow-xl cursor-pointer group transition-all transform hover:-translate-y-0.5';
+            div.onclick = () => openArticleModal(article.id);
+
+            div.innerHTML = `
+                <img src="${article.image}" alt="${article.title}" class="w-full h-80 md:h-[420px] object-cover opacity-60 group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent p-6 md:p-10 flex flex-col justify-end space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 bg-brand-700 text-white font-bold text-[10px] rounded uppercase tracking-wider">${article.category}</span>
+                        ${article.isPremium ? '<span class="px-2.5 py-0.5 bg-amber-500 text-slate-950 font-bold text-[10px] rounded flex items-center gap-1"><i class="fa-solid fa-crown text-[9px]"></i> EKSKLUSIF</span>' : ''}
+                        <span class="text-xs text-slate-300 font-medium"><i class="fa-regular fa-clock mr-1"></i> ${article.date}</span>
+                    </div>
+                    <h2 class="text-xl md:text-3xl font-extrabold leading-snug font-serif text-white group-hover:text-brand-300 transition-colors">
+                        ${article.title}
+                    </h2>
+                    <p class="text-xs md:text-sm text-slate-300 line-clamp-2 max-w-3xl font-sans">
+                        ${article.summary}
+                    </p>
+                </div>
+            `;
+            return div;
+        }
+
+        /* --- ARTICLE CARD COMPONENT --- */
+        function createArticleCard(article) {
+            const div = document.createElement('div');
+            div.className = 'bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col group';
+            
+            const isBookmarked = state.bookmarks.includes(article.id);
+
+            div.innerHTML = `
+                <div class="relative h-48 overflow-hidden bg-slate-100 cursor-pointer" onclick="openArticleModal(${article.id})">
+                    <img src="${article.image}" alt="${article.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    <span class="absolute top-3 left-3 px-2 py-0.5 bg-slate-900/80 backdrop-blur text-white font-bold text-[10px] rounded uppercase">
+                        ${article.category}
+                    </span>
+                    ${article.isPremium ? `
+                        <span class="absolute top-3 right-3 px-2 py-0.5 bg-amber-500 text-slate-950 font-bold text-[10px] rounded shadow flex items-center gap-1">
+                            <i class="fa-solid fa-lock text-[9px]"></i> PREMIUM
+                        </span>
+                    ` : ''}
+                </div>
+                <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div class="space-y-2 cursor-pointer" onclick="openArticleModal(${article.id})">
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-slate-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors leading-snug line-clamp-2 font-serif">
+                            ${article.title}
+                        </h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                            ${article.summary}
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                        <span><i class="fa-regular fa-eye mr-1"></i> ${article.views} dibaca</span>
+                        <button onclick="toggleBookmark(${article.id}, event)" class="p-1.5 hover:text-amber-500 transition-colors" title="Favorit">
+                            <i class="${isBookmarked ? 'fa-solid fa-bookmark text-amber-500' : 'fa-regular fa-bookmark'}"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        /* --- E-PAPER FLIPBOOK & GRID COMPONENT --- */
+        function renderEPaperGrid(container) {
+            const section = document.createElement('div');
+            section.className = 'space-y-6';
+
+            section.innerHTML = `
+                <div class="bg-gradient-to-r from-brand-900 to-slate-900 rounded-2xl p-6 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
+                    <div class="space-y-2">
+                        <span class="px-2.5 py-0.5 bg-amber-500 text-slate-950 font-extrabold text-[10px] rounded uppercase">E-Paper Koran Digital</span>
+                        <h2 class="text-2xl font-bold font-serif">Baca Koran Harian Magelang Ekspres Versi Cetak</h2>
+                        <p class="text-xs text-slate-300 max-w-xl">
+                            Nikmati pengalaman membaca surat kabar cetak interaktif dengan mode majalah flipbook dan penyesuaian teks digital lengkap.
+                        </p>
+                    </div>
+                    <button onclick="openSubscriptionModal()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-xs shrink-0 transition-transform transform hover:scale-105 shadow-md">
+                        Langganan E-Paper Rp 15rb/Bln
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    ${epaperDB.map(ep => `
+                        <div class="bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col group">
+                            <div class="relative h-64 bg-slate-200 overflow-hidden cursor-pointer" onclick="openEPaperViewer('${ep.id}')">
+                                <img src="${ep.coverImage}" alt="${ep.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                <div class="absolute inset-0 bg-slate-950/20 group-hover:bg-slate-950/40 transition-colors flex items-center justify-center">
+                                    <span class="w-12 h-12 rounded-full bg-brand-700/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                                        <i class="fa-solid fa-book-open text-lg"></i>
+                                    </span>
+                                </div>
+                                ${ep.isTeaserFree ? `
+                                    <span class="absolute top-3 left-3 px-2 py-0.5 bg-emerald-600 text-white font-bold text-[10px] rounded">
+                                        SAMPLE GRATIS TEASER
+                                    </span>
+                                ` : `
+                                    <span class="absolute top-3 left-3 px-2 py-0.5 bg-amber-500 text-slate-950 font-bold text-[10px] rounded">
+                                        KHUSUS PELANGGAN
+                                    </span>
+                                `}
+                            </div>
+                            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                                <div>
+                                    <p class="text-[10px] font-bold text-brand-600 dark:text-brand-400 uppercase">${ep.editionDate}</p>
+                                    <h4 class="font-bold text-sm text-slate-900 dark:text-white">${ep.title}</h4>
+                                    <p class="text-xs text-slate-500 mt-1">${ep.pagesCount} Halaman Lengkap (PDF)</p>
+                                </div>
+                                <button onclick="openEPaperViewer('${ep.id}')" class="w-full py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-700 hover:text-white dark:hover:bg-brand-600 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors">
+                                    Buka Koran Digital
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            container.appendChild(section);
+        }
+
+        /* --- OPEN E-PAPER VIEWER --- */
+        function openEPaperViewer(epaperId) {
+            const item = epaperDB.find(e => e.id === epaperId);
+            if (!item.isTeaserFree && !state.isSubscriber) {
+                showToast('E-Paper ini khusus pelanggan berlangganan. Silakan scan QRIS untuk akses.', 'warning');
+                openSubscriptionModal();
+                return;
+            }
+
+            showToast(`Membaca Flipbook E-Paper: ${item.title}. Mode teks dan zoom diaktifkan.`, 'success');
+        }
+
+        /* --- ARTICLE MODAL LOGIC WITH CONTENT GATING --- */
+        function openArticleModal(articleId) {
+            const article = articlesDB.find(a => a.id === articleId);
+            if (!article) return;
+
+            state.activeModalArticle = article;
+
+            document.getElementById('modal-category').innerText = article.category;
+            document.getElementById('modal-date').innerText = article.date;
+            document.getElementById('modal-title').innerText = article.title;
+            document.getElementById('modal-author').innerText = article.author;
+            document.getElementById('modal-views').innerText = article.views.toLocaleString();
+            document.getElementById('modal-image').src = article.image;
+            document.getElementById('modal-caption').innerText = article.caption;
+
+            const modalBody = document.getElementById('modal-body');
+            const premiumGate = document.getElementById('modal-premium-gate');
+
+            modalBody.className = `news-text-${state.fontSize} space-y-4 font-serif text-slate-700 dark:text-slate-300 leading-relaxed`;
+
+            // GATING CONDITION: Is Premium Article & User is NOT Subscriber
+            if (article.isPremium && !state.isSubscriber) {
+                modalBody.innerHTML = `
+                    <p>${article.summary}</p>
+                    <p class="blur-sm select-none opacity-50">Laporan mendalam redaksi Magelang Ekspres mencatat bahwa dampak ekonomi lokal yang dihasilkan mencapai puluhan miliar rupiah. Kebijakan ini dikaji secara khusus untuk perlindungan konsumen dan penguatan daya saing daerah.</p>
+                    <p class="blur-md select-none opacity-30">Sejumlah tokoh penting masyarakat Jawa Tengah memberikan tanggapan resmi terkait dinamika tersebut. Diharapkan solusi jangka panjang dapat direalisasikan sebelum akhir kuartal ini.</p>
+                `;
+                premiumGate.classList.remove('hidden');
+            } else {
+                modalBody.innerHTML = article.body;
+                premiumGate.classList.add('hidden');
+            }
+
+            updateModalBookmarkIcon();
+            document.getElementById('article-modal').classList.remove('hidden');
+        }
+
+        function closeArticleModal() {
+            document.getElementById('article-modal').classList.add('hidden');
+            state.activeModalArticle = null;
+        }
+
+        /* --- BOOKMARKS / FAVORITES SYSTEM --- */
+        function toggleBookmark(articleId, event) {
+            if (event) event.stopPropagation();
+
+            const index = state.bookmarks.indexOf(articleId);
+            if (index > -1) {
+                state.bookmarks.splice(index, 1);
+                showToast('Berita dihapus dari favorit.', 'info');
+            } else {
+                state.bookmarks.push(articleId);
+                showToast('Berita disimpan ke favorit!', 'success');
+            }
+
+            localStorage.setItem('me_bookmarks', JSON.stringify(state.bookmarks));
+            document.getElementById('bookmark-count').innerText = state.bookmarks.length;
+            renderActiveCategoryContent();
+        }
+
+        function toggleBookmarkCurrentModal() {
+            if (!state.activeModalArticle) return;
+            toggleBookmark(state.activeModalArticle.id, null);
+            updateModalBookmarkIcon();
+        }
+
+        function updateModalBookmarkIcon() {
+            if (!state.activeModalArticle) return;
+            const icon = document.getElementById('modal-bookmark-icon');
+            const isBookmarked = state.bookmarks.includes(state.activeModalArticle.id);
+            icon.className = isBookmarked ? 'fa-solid fa-bookmark text-amber-500' : 'fa-regular fa-bookmark';
+        }
+
+        function renderBookmarksList(container) {
+            const bookmarkedArticles = articlesDB.filter(a => state.bookmarks.includes(a.id));
+
+            if (bookmarkedArticles.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 space-y-4">
+                        <div class="w-16 h-16 mx-auto rounded-full bg-amber-50 dark:bg-slate-800 flex items-center justify-center text-amber-500">
+                            <i class="fa-solid fa-bookmark text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-700 dark:text-slate-300">Belum Ada Favorit Tersimpan</h3>
+                        <p class="text-xs text-slate-500">Klik ikon penanda pada berita untuk menyimpannya di sini secara permanen.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const section = document.createElement('div');
+            section.className = 'space-y-4';
+            section.innerHTML = `<h3 class="text-base font-bold text-slate-900 dark:text-white border-l-4 border-amber-500 pl-3">Daftar Berita Favorit Anda (${bookmarkedArticles.length})</h3>`;
+            
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
+
+            bookmarkedArticles.forEach(article => {
+                grid.appendChild(createArticleCard(article));
+            });
+
+            section.appendChild(grid);
+            container.appendChild(section);
+        }
+
+        /* --- FONT SIZE CONTROLLER --- */
+        function setFontSize(size, notify = true) {
+            state.fontSize = size;
+            localStorage.setItem('me_font_size', size);
+            
+            ['btn-font-sm', 'btn-font-md', 'btn-font-lg'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) btn.className = "px-2 py-1 text-xs font-bold rounded text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700 transition-all";
+            });
+
+            const activeBtn = document.getElementById(`btn-font-${size}`);
+            if (activeBtn) activeBtn.className = "px-2 py-1 text-xs font-bold rounded bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-400 shadow-sm transition-all";
+
+            if (state.activeModalArticle) {
+                const modalBody = document.getElementById('modal-body');
+                if (modalBody) modalBody.className = `news-text-${size} space-y-4 font-serif text-slate-700 dark:text-slate-300 leading-relaxed`;
+            }
+
+            if (notify) showToast(`Ukuran teks diubah ke: ${size.toUpperCase()}`, 'info');
+        }
+
+        /* --- DARK MODE TOGGLE --- */
+        function toggleDarkMode() {
+            state.isDarkMode = !state.isDarkMode;
+            localStorage.setItem('me_dark_mode', state.isDarkMode);
+            const html = document.documentElement;
+            const icon = document.getElementById('dark-mode-icon');
+
+            if (state.isDarkMode) {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-sun text-amber-400 text-xs';
+            } else {
+                html.classList.remove('dark');
+                icon.className = 'fa-solid fa-moon text-xs';
+            }
+        }
+
+        /* --- SEARCH HANDLING --- */
+        function handleSearch(event) {
+            event.preventDefault();
+            const input = document.getElementById('searchInput');
+            const query = input.value.trim();
+
+            if (query === '') return;
+
+            state.searchQuery = query;
+            document.getElementById('search-query-text').innerText = query;
+            document.getElementById('search-results-banner').classList.remove('hidden');
+            document.getElementById('searchResetBtn').classList.remove('hidden');
+
+            renderActiveCategoryContent();
+        }
+
+        function clearSearch() {
+            state.searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('search-results-banner').classList.add('hidden');
+            document.getElementById('searchResetBtn').classList.add('hidden');
+            renderActiveCategoryContent();
+        }
+
+        /* --- SUBSCRIPTION MODAL & QRIS SIMULATION --- */
+        function openSubscriptionModal() {
+            document.getElementById('subscription-modal').classList.remove('hidden');
+        }
+
+        function closeSubscriptionModal() {
+            document.getElementById('subscription-modal').classList.add('hidden');
+        }
+
+        function selectTier(tier) {
+            const monthly = document.getElementById('tier-monthly');
+            const yearly = document.getElementById('tier-yearly');
+            const qrisImg = document.getElementById('qris-image');
+
+            if (tier === 'monthly') {
+                monthly.className = 'cursor-pointer p-4 rounded-xl border-2 border-brand-600 bg-brand-50/30 dark:bg-brand-950/20 relative';
+                yearly.className = 'cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 transition-all';
+                qrisImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=MAGELANG_EKSPRES_SUB_PRO_15000';
+            } else {
+                yearly.className = 'cursor-pointer p-4 rounded-xl border-2 border-brand-600 bg-brand-50/30 dark:bg-brand-950/20 relative';
+                monthly.className = 'cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 transition-all';
+                qrisImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=MAGELANG_EKSPRES_SUB_PRO_135000';
+            }
+        }
+
+        function simulatePaymentSuccess() {
+            state.isSubscriber = true;
+            localStorage.setItem('me_is_subscriber', 'true');
+            updateUserSubscriptionUI();
+            closeSubscriptionModal();
+            showToast('Pembayaran QRIS Berhasil! Akses Premium Aktif.', 'success');
+
+            if (state.activeModalArticle) {
+                openArticleModal(state.activeModalArticle.id);
+            } else {
+                renderActiveCategoryContent();
+            }
+        }
+
+        function toggleUserSubscriptionState() {
+            state.isSubscriber = !state.isSubscriber;
+            localStorage.setItem('me_is_subscriber', state.isSubscriber ? 'true' : 'false');
+            updateUserSubscriptionUI();
+            showToast(state.isSubscriber ? 'Akses diubah ke: BERLANGGANAN PREMIUM' : 'Akses diubah ke: GRATIS (BIASA)', 'info');
+            renderActiveCategoryContent();
+        }
+
+        function updateUserSubscriptionUI() {
+            const statusDot = document.getElementById('status-indicator-dot');
+            const statusText = document.getElementById('user-status-text');
+            const badge = document.getElementById('badge-subscription');
+
+            if (state.isSubscriber) {
+                statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+                statusText.innerHTML = '<span class="text-emerald-600 dark:text-emerald-400 font-bold">Pelanggan QRIS Pro</span>';
+                badge.className = 'text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-1.5 py-0.5 rounded font-bold';
+                badge.innerText = 'PRO';
+            } else {
+                statusDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+                statusText.innerText = 'Gratis (Biasa)';
+                badge.className = 'text-[10px] bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded font-bold';
+                badge.innerText = 'FREE';
+            }
+        }
+
+        /* --- SETTINGS MODAL --- */
+        function openSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveUserSettings() {
+            const name = document.getElementById('setting-name').value;
+            document.getElementById('user-name').innerText = name;
+            localStorage.setItem('me_user_name', name);
+            closeSettingsModal();
+            showToast('Pengaturan akun berhasil disimpan.', 'success');
+        }
+
+        /* --- SOCIAL MEDIA SHARE INTENTS --- */
+        function shareArticle(platform) {
+            if (!state.activeModalArticle) return;
+            const title = encodeURIComponent(state.activeModalArticle.title);
+            const url = encodeURIComponent(window.location.href);
+
+            if (platform === 'whatsapp') {
+                window.open(`https://api.whatsapp.com/send?text=${title}%20${url}`, '_blank');
+            } else if (platform === 'facebook') {
+                window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank');
+            } else if (platform === 'twitter') {
+                window.open(`https://twitter.com/intent/tweet?text=${title}&url=${url}`, '_blank');
+            } else if (platform === 'copy') {
+                navigator.clipboard.writeText(window.location.href);
+                showToast('Tautan berita berhasil disalin!', 'success');
+            }
+        }
+
+        /* --- REALTIME ONLINE USERS TICKER --- */
+        function initLiveUserTicker() {
+            const names = ['Andi_Mgl', 'Rudi_Tmg', 'Pratiwi_Kraton', 'Dewi_Purworejo', 'Hendra_Borobudur', 'Dian_Muka'];
+            const container = document.getElementById('sidebar-online-users');
+
+            function update() {
+                const delta = Math.floor(Math.random() * 7) - 3;
+                state.onlineCount = Math.max(1200, state.onlineCount + delta);
+                document.getElementById('active-reader-count').innerText = `${state.onlineCount.toLocaleString()} online`;
+
+                const randomName = names[Math.floor(Math.random() * names.length)];
+                container.innerHTML = `
+                    <p class="truncate"><i class="fa-regular fa-user text-slate-400 mr-1"></i> <strong>${randomName}</strong> baru membaca <em>${articlesDB[Math.floor(Math.random() * articlesDB.length)].category}</em></p>
+                `;
+            }
+
+            update();
+            setInterval(update, 4000);
+        }
+
+        /* --- TOAST NOTIFICATION HELPER --- */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === 'success' ? 'bg-emerald-800' : type === 'warning' ? 'bg-amber-700' : 'bg-slate-800';
+
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-3 transition-all transform translate-y-2 pointer-events-auto`;
+            toast.innerHTML = `
+                <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-info'} text-base"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
+
