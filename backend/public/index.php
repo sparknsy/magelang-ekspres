@@ -1143,6 +1143,7 @@ function loadLocalStore(): array
             'subscription_price' => '25000',
             'merchant_name' => 'PT Wahana Semesta Magelang Digital',
             'bank_account' => '185-00-0396800-2 (Mandiri Magelang)',
+            'whatsapp_qris_number' => '6281226888846',
             'office_address' => 'Jl. Ahmad Yani No.348, Kedungsari, Kec. Magelang Utara, Kota Magelang, Jawa Tengah 59155',
             'office_phone' => '(0293) 310846',
             'office_hours' => 'Senin – Jumat pukul 09.00 – 16.00 WIB (Sabtu – Minggu libur)',

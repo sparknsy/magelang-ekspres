@@ -1114,6 +1114,13 @@
                                     <input type="number" id="settingSubPrice" value="35000" class="w-full px-3.5 py-2.5 bg-white border border-purple-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-600 font-bold text-slate-800 shadow-2xs">
                                 </div>
                             </div>
+                            <div class="pt-1">
+                                <label class="block font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                                    <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i> Nomor WhatsApp Penerima Bukti Scan QRIS (Format 628... / 08...)
+                                </label>
+                                <input type="text" id="settingWhatsappQris" value="6281226888846" class="w-full px-3.5 py-2.5 bg-white border border-emerald-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono font-bold text-slate-900 shadow-2xs" placeholder="Contoh: 6281226888846">
+                                <span class="text-[10.5px] text-slate-500 mt-1 block">Setelah pelanggan scan &amp; bayar QRIS di portal, bukti pembayaran otomatis diarahkan ke nomor WhatsApp ini.</span>
+                            </div>
                         </div>
 
                         <!-- SEKSI 4: ALAMAT KANTOR & KONTAK REDAKSI -->
@@ -5797,6 +5804,7 @@
                 if (d.subscription_price && document.getElementById('settingSubPrice')) document.getElementById('settingSubPrice').value = d.subscription_price;
                 if (d.merchant_name && document.getElementById('settingMerchantName')) document.getElementById('settingMerchantName').value = d.merchant_name;
                 if (d.bank_account && document.getElementById('settingBankAccount')) document.getElementById('settingBankAccount').value = d.bank_account;
+                if (d.whatsapp_qris_number && document.getElementById('settingWhatsappQris')) document.getElementById('settingWhatsappQris').value = d.whatsapp_qris_number;
                 if (d.office_address || d.address) document.getElementById('settingAddress').value = d.office_address || d.address;
                 if (d.office_phone || d.phone) document.getElementById('settingPhone').value = d.office_phone || d.phone;
                 if (d.office_hours && document.getElementById('settingOfficeHours')) document.getElementById('settingOfficeHours').value = d.office_hours;
@@ -5877,6 +5885,7 @@
                 price_annual: parseInt(document.getElementById('settingPriceAnnual')?.value || '350000', 10),
                 merchant_name: document.getElementById('settingMerchantName')?.value.trim() || 'PT Wahana Semesta Magelang Digital',
                 bank_account: document.getElementById('settingBankAccount')?.value.trim() || 'Bank Mandiri Magelang • 185-00-0396800-2',
+                whatsapp_qris_number: (document.getElementById('settingWhatsappQris')?.value.trim() || '6281226888846').replace(/[^\d]/g, '').replace(/^0/, '62'),
                 address: addrVal,
                 office_address: addrVal,
                 phone: phoneVal,

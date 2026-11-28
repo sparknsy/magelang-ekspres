@@ -1280,13 +1280,13 @@
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Scan QRIS dari Livin' Mandiri, BCA Mobile, BRImo, BNI, GoPay, OVO, Dana, ShopeePay, LinkAja</p>
                     </div>
 
-                    <!-- Tombol Kirim Konfirmasi Dana Masuk -->
-                    <div class="pt-2">
-                        <button type="button" id="btnSubmitQrisPay" onclick="processSubscriptionPayment('QRIS Mandiri Magelang')" class="w-full py-3 bg-[#439223] hover:bg-[#36791B] text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-circle-check text-base"></i>
-                            <span>Saya Sudah Transfer via QRIS</span>
+                    <!-- Tombol Kirim Konfirmasi & Bukti QRIS ke WhatsApp -->
+                    <div class="pt-2 space-y-2">
+                        <button type="button" id="btnSubmitQrisPay" onclick="processSubscriptionPayment('QRIS Mandiri Magelang')" class="w-full py-3 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-black text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-brands fa-whatsapp text-lg"></i>
+                            <span>Sudah Scan QRIS — Kirim Bukti ke WA</span>
                         </button>
-                        <p class="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1.5">Dana wajib masuk ke rekening Mandiri Magelang 185-00-0396800-2 terlebih dahulu &bull; Premium otomatis terbuka realtime setelah terverifikasi</p>
+                        <p class="text-[10.5px] text-slate-500 dark:text-slate-400">Setelah scan &amp; transfer QRIS ke Mandiri Magelang 185-00-0396800-2, klik tombol di atas untuk langsung mengirim bukti QRIS ke WhatsApp Admin agar Premium segera aktif.</p>
                     </div>
                 </div>
 
@@ -1354,13 +1354,19 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 pt-1">
-                    <button type="button" onclick="checkPendingPaymentNow()" class="flex-1 py-2.5 bg-[#135CA8] hover:bg-[#0E4885] text-white font-bold text-xs rounded-xl transition">
-                        <i class="fa-solid fa-rotate mr-1"></i> Cek Status Sekarang
+                <div class="space-y-2 pt-1">
+                    <button type="button" id="btnPendingSendWaProof" onclick="openQrisProofWhatsApp()" class="w-full py-3 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span>Kirim Bukti QRIS ke WhatsApp Admin</span>
                     </button>
-                    <button type="button" onclick="closeLockedNewspaperPaywall()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition">
-                        Tutup
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="checkPendingPaymentNow()" class="flex-1 py-2.5 bg-[#135CA8] hover:bg-[#0E4885] text-white font-bold text-xs rounded-xl transition">
+                            <i class="fa-solid fa-rotate mr-1"></i> Cek Status Sekarang
+                        </button>
+                        <button type="button" onclick="closeLockedNewspaperPaywall()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition">
+                            Tutup
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -4441,6 +4447,53 @@
             } catch (e) {}
         }
 
+        let meWhatsappQrisNumber = '6281226888846';
+        let activePendingWaUrl = '';
+
+        async function loadWhatsappQrisSetting() {
+            try {
+                const res = await fetch(API + '/api/settings', { cache: 'no-store' });
+                const json = await res.json();
+                const rawWa = json?.data?.whatsapp_qris_number || '';
+                if (rawWa) {
+                    meWhatsappQrisNumber = String(rawWa).replace(/[^\d]/g, '').replace(/^0/, '62') || meWhatsappQrisNumber;
+                }
+            } catch (e) {}
+        }
+        loadWhatsappQrisSetting();
+
+        function buildQrisWhatsAppUrl(invoiceNo, custName, custEmail, planName, amount, methodName) {
+            const waNum = String(meWhatsappQrisNumber || '6281226888846').replace(/[^\d]/g, '').replace(/^0/, '62');
+            const nominalStr = 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+            const msg = [
+                'Halo Admin Magelang Ekspres,',
+                'Saya sudah melakukan scan & pembayaran QRIS untuk langganan Koran Digital. Berikut data konfirmasi saya:',
+                '',
+                `• No. Tagihan: ${invoiceNo}`,
+                `• Nama: ${custName}`,
+                `• Email Akun: ${custEmail}`,
+                `• Paket: ${planName}`,
+                `• Nominal: ${nominalStr}`,
+                `• Metode: ${methodName || 'QRIS Mandiri Magelang'}`,
+                '• Tujuan: PT Wahana Semesta Magelang Digital (185-00-0396800-2)',
+                '',
+                'Berikut saya lampirkan screenshot bukti pembayaran QRIS. Mohon verifikasi dan aktifkan akses Premium saya. Terima kasih.'
+            ].join('\n');
+            return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+        }
+
+        function openQrisProofWhatsApp() {
+            const url = activePendingWaUrl || buildQrisWhatsAppUrl(
+                activePendingInvoice || '-',
+                activePendingCustomer?.name || readerUser?.name || '-',
+                activePendingCustomer?.email || readerUser?.email || '-',
+                activePendingCustomer?.planName || selectedCheckoutPlan?.name || 'Langganan Premium',
+                selectedCheckoutPlan?.price || 0,
+                'QRIS Mandiri Magelang'
+            );
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
         async function processSubscriptionPayment(methodName) {
             const custName = document.getElementById('cust-name-input')?.value.trim() || readerUser?.name || '';
             const custEmail = document.getElementById('cust-email-input')?.value.trim() || readerUser?.email || '';
@@ -4510,6 +4563,19 @@
                 document.getElementById('paywall-step-payment')?.classList.add('hidden');
                 document.getElementById('paywall-step-success')?.classList.add('hidden');
                 document.getElementById('paywall-step-pending')?.classList.remove('hidden');
+
+                activePendingWaUrl = buildQrisWhatsAppUrl(
+                    invoiceNo,
+                    custName,
+                    custEmail,
+                    selectedCheckoutPlan.name,
+                    selectedCheckoutPlan.price,
+                    methodName
+                );
+                if (String(methodName || '').toLowerCase().includes('qris')) {
+                    window.open(activePendingWaUrl, '_blank', 'noopener,noreferrer');
+                    showToast('Mengarahkan ke WhatsApp Admin untuk mengirim bukti scan QRIS...', 'success');
+                }
 
                 startPaymentRealtimeStream(invoiceNo, custEmail);
             } catch (e) {
